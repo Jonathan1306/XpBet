@@ -1396,8 +1396,35 @@ function bumpLastInput() {
 }
 /* Haptics (mobile): the phone itself talks to the player. Respects the haptic toggle & no-ops where unsupported. */
 function vibrate(pattern) {
-  if (state && state.haptic === false) return;
-  try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(pattern); } catch {}
+  try {
+    if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+    if (state && state.haptic === false) {
+      navigator.vibrate(0);
+      return;
+    }
+    navigator.vibrate(pattern);
+  } catch {}
+}
+function syncHapticBtn() {
+  const btn = $('#btn-haptic');
+  if (!btn || !state) return;
+  const on = state.haptic !== false;
+  btn.classList.toggle('muted', !on);
+  btn.setAttribute('aria-pressed', String(on));
+  btn.title = on ? 'Haptic vibration: ON (tap to disable)' : 'Haptic vibration: OFF (tap to enable)';
+}
+function toggleHaptic() {
+  if (!state) return;
+  state.haptic = !(state.haptic !== false);
+  syncHapticBtn();
+  audio.click();
+  if (state.haptic) {
+    vibrate(25);
+  } else {
+    try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(0); } catch {}
+  }
+  save(false);
+  showToast('HAPTICS', state.haptic ? 'Vibration enabled' : 'Vibration disabled');
 }
 
 function showToast(title, sub) {
@@ -3392,16 +3419,13 @@ function init() {
 
   // save + haptic + sound
   $('#btn-save').addEventListener('click', () => { audio.click(); save(); });
+  syncHapticBtn();
   if ($('#btn-haptic')) {
-    $('#btn-haptic').addEventListener('click', () => {
-      state.haptic = !state.haptic;
-      $('#btn-haptic').classList.toggle('muted', !state.haptic);
-      audio.click();
-      if (state.haptic) vibrate(25);
-      save();
-      showToast('HAPTICS', state.haptic ? 'Vibration enabled' : 'Vibration disabled');
+    $('#btn-haptic').addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleHaptic();
     });
-    $('#btn-haptic').classList.toggle('muted', !state.haptic);
   }
   $('#btn-sound').addEventListener('click', () => {
     state.sound = !state.sound;
