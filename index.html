@@ -271,9 +271,16 @@
     </div>
   </main>
 
-  <!-- ======================= SKILL GRID (3 x 8) ======================= -->
+  <!-- ======================= SKILL GRID (3 x 8) — collapsible ======================= -->
+  <!-- The bar is ALWAYS visible and doubles as the toggle. On mobile the grid starts
+       collapsed so the game itself is the hero; tap the bar (or the ▲) to open it. -->
   <div id="skill-grid-wrap">
-    <div class="sg-title"><span>SKILLS</span><span class="sg-hint">tap = select + XP · GO TRAIN NOW jumps you to the Train tab</span></div>
+    <button id="sg-toggle" class="sg-toggle" aria-expanded="true" title="Show / hide skills">
+      <span class="sg-t-label">SKILLS</span>
+      <span class="sg-t-sel" id="sg-selected"></span>
+      <span class="sg-t-total" id="sg-total">Σ 0</span>
+      <span class="sg-t-arrow" aria-hidden="true"></span>
+    </button>
     <div class="skill-grid" id="skill-grid"></div>
   </div>
 

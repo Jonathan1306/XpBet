@@ -17,9 +17,13 @@
   --blue:#4da3ff;
   --violet:#a78bfa;
   --nav-h:64px;
-  --grid-h:214px; /* keep in sync with .skill-grid height (grid + its top padding) */
   --safe-b:env(safe-area-inset-bottom,0px);
 }
+/* --grid-h = how tall the skill area is right now. The XP popover sits on top of it,
+   so this flips with the collapsible grid: tall when the 3x8 grid is open, slim
+   when it's collapsed to the bar. Defined on #app (the popover is its descendant). */
+#app{--grid-h:250px;}
+#app.grid-collapsed{--grid-h:46px;}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
 html,body{height:100%;}
 body{
@@ -687,20 +691,62 @@ input{font-family:inherit;}
 .bc-status.on{color:var(--green);}
 .bc-status.poor{color:var(--red);}
 
-/* ================= SKILL GRID 3x8 ================= */
+/* ================= SKILL GRID 3x8 — collapsible ================= */
 #skill-grid-wrap{
-  flex:0 0 auto;padding:8px 12px calc(6px + var(--safe-b));
+  flex:0 0 auto;padding:6px 10px calc(6px + var(--safe-b));
   background:linear-gradient(180deg,transparent,rgba(21,26,43,.95) 30%);
   border-top:1px solid var(--line);
   z-index:15;
+  transition:padding .3s ease;
 }
-.sg-title{
-  display:flex;justify-content:space-between;align-items:baseline;
-  font-size:10px;font-weight:800;letter-spacing:.18em;color:var(--dim);
-  margin-bottom:7px;
+/* The always-visible bar — doubles as the expand/collapse toggle. */
+.sg-toggle{
+  display:flex;align-items:center;gap:8px;width:100%;
+  min-height:44px;padding:6px 10px;border-radius:11px;
+  background:linear-gradient(160deg,var(--panel2),var(--panel));
+  border:1px solid var(--line2);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+  transition:all .18s ease;position:relative;
 }
-.sg-hint{font-size:8.5px;font-weight:600;letter-spacing:.02em;color:var(--dim2);text-transform:none;}
-.skill-grid{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(3,1fr);gap:5px;height:200px;}
+.sg-toggle:active{transform:scale(.985);}
+#app.grid-collapsed .sg-toggle{border-color:rgba(245,197,66,.4);box-shadow:0 0 0 1px rgba(245,197,66,.12),0 0 16px rgba(245,197,66,.10),inset 0 1px 0 rgba(255,255,255,.05);}
+.sg-t-label{
+  font-size:10px;font-weight:900;letter-spacing:.2em;color:var(--dim);
+  flex:0 0 auto;
+}
+/* selected-skill readout — so even collapsed you always know what you're playing */
+.sg-t-sel{
+  flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:5px;
+  font-size:12.5px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;
+}
+.sg-t-sel .sps-ico{font-size:15px;line-height:1;}
+.sg-t-sel b{color:var(--gold2);font-weight:900;margin-left:1px;}
+/* total-level pill */
+.sg-t-total{
+  flex:0 0 auto;font-size:11px;font-weight:900;letter-spacing:.02em;
+  color:var(--blue);padding:3px 9px;border-radius:8px;
+  background:rgba(77,163,255,.1);border:1px solid rgba(77,163,255,.35);
+}
+/* the affordance arrow — down when open, up (gold) when collapsed */
+.sg-t-arrow{
+  flex:0 0 auto;width:0;height:0;
+  border-left:6px solid transparent;border-right:6px solid transparent;
+  border-top:7px solid var(--dim);
+  transition:transform .3s ease,border-color .3s ease;
+}
+#app.grid-collapsed .sg-t-arrow{
+  transform:rotate(180deg);border-top-color:var(--gold2);
+  animation:sgNudge 1.8s ease-in-out infinite;
+}
+@keyframes sgNudge{0%,100%{transform:rotate(180deg) translateY(0);}50%{transform:rotate(180deg) translateY(-2px);}}
+
+/* the 3x8 grid itself — animates open/closed. Collapsed = height 0, clipped. */
+.skill-grid{
+  display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(3,1fr);
+  gap:5px;height:200px;margin-top:8px;opacity:1;overflow:hidden;
+  transition:height .32s ease,opacity .24s ease,margin-top .32s ease;
+}
+#app.grid-collapsed .skill-grid{height:0;opacity:0;margin-top:0;pointer-events:none;}
 .sg-cell{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   border-radius:8px;background:var(--panel);border:1px solid var(--line);

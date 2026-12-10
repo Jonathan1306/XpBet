@@ -1021,6 +1021,7 @@ function freshState() {
     daily: { last: '', streak: 0 }, // daily bonus (streak): last = local YYYY-MM-DD, streak = consecutive days
     grind: { day: '', actions: 0, claimed: false }, // daily grind goal: actions completed today + claim flag
     stats: { spins: 0, wins: 0, losses: 0, biggestWin: 0, biggestLoss: 0, coinsEarned: 0, actionsTrained: 0, gambles: 0, gambleWins: 0 },
+    ui: { gridCollapsed: null },  // null = decide at boot from the viewport; true/false once known
   };
 }
 function load() {
@@ -1073,6 +1074,10 @@ function load() {
     if (s.trainSel && typeof s.trainSel === 'object' && SKILLS.includes(s.trainSel.skill)
         && (METHODS[s.trainSel.skill] || []).some(m => m.id === s.trainSel.method)) {
       f.trainSel = { skill: s.trainSel.skill, method: s.trainSel.method };
+    }
+    // skill-grid collapse preference: honor an explicit saved value, else keep null
+    if (s.ui && typeof s.ui === 'object' && typeof s.ui.gridCollapsed === 'boolean') {
+      f.ui = { gridCollapsed: s.ui.gridCollapsed };
     }
     return f;
   } catch { return freshState(); }
@@ -1596,6 +1601,35 @@ function renderGrid() {
     // click handling is delegated on #skill-grid in init() — one tap selects + shows XP
     grid.appendChild(d);
   }
+  renderGridHeader();
+}
+/* The always-visible SKILLS bar (collapsible header): shows the selected skill so
+   the player always knows what they're playing, plus their total level. */
+function renderGridHeader() {
+  const sel = $('#sg-selected');
+  const tot = $('#sg-total');
+  if (!state) return;
+  const meta = SKILL_META[state.selectedSkill];
+  if (sel) sel.innerHTML = `<span class="sps-ico">${meta.icon}</span>${meta.name} <b>${levelFromXP(state.skills[state.selectedSkill].xp)}</b>`;
+  if (tot) tot.textContent = 'Σ ' + totalLevels();
+}
+/* ---------------- COLLAPSIBLE SKILL GRID (mobile space-saving) ---------------- */
+function applyGridCollapsed(collapsed) {
+  const app = $('#app');
+  if (app) app.classList.toggle('grid-collapsed', !!collapsed);
+  const btn = $('#sg-toggle');
+  if (btn) btn.setAttribute('aria-expanded', String(!collapsed));
+}
+function toggleGrid() {
+  if (!state) return;
+  state.ui = state.ui || {};
+  state.ui.gridCollapsed = !state.ui.gridCollapsed;
+  applyGridCollapsed(state.ui.gridCollapsed);
+  audio.click();
+  save(false); // persist the preference quietly (no "saved" flash for a UI toggle)
+  // the grid opening/closing can change the layout; re-flow the popover anchor is
+  // automatic via --grid-h, but make sure the active tab still shows its content
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(renderAll);
 }
 
 let xpTimer = null;
@@ -3088,6 +3122,16 @@ function init() {
   slots.bet = Math.min(CONFIG.SLOT_MIN_BET + 90, maxBetForZone(ZONES.find(z => z.id === state.zone) || ZONES[0]));
   slots.bet = 100;
 
+  // skill grid: decide the initial open/closed state. Honor a saved preference;
+  // otherwise default COLLAPSED on small/short viewports (so the game is the hero)
+  // and OPEN on roomier ones. The player can flip it any time from the SKILLS bar.
+  if (state.ui && state.ui.gridCollapsed === null) {
+    const vh = (typeof window !== 'undefined') ? window.innerHeight : 900;
+    const vw = (typeof window !== 'undefined') ? window.innerWidth : 500;
+    state.ui.gridCollapsed = (vh < 660) || (vw < 420);
+  }
+  applyGridCollapsed(state.ui && state.ui.gridCollapsed);
+
   renderAll();
   renderAfkBadge();
   renderComboMeter();
@@ -3210,6 +3254,9 @@ function init() {
     selectSkill(skill);
     showXPPopover(skill);
   });
+
+  // skill bar — expand / collapse the 3x8 grid (frees vertical space on mobile)
+  if ($('#sg-toggle')) $('#sg-toggle').addEventListener('click', (e) => { e.preventDefault(); toggleGrid(); });
 
   // save + sound
   $('#btn-save').addEventListener('click', () => { audio.click(); save(); });
