@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0c14">
+<title>Red Bridge — XP Gambling & Idle Training</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ======================= TOP BAR ======================= -->
+  <header id="topbar">
+    <div class="brand">
+      <div class="brand-mark">◆</div>
+      <div class="brand-text">
+        <div class="brand-name">RED BRIDGE</div>
+        <div class="brand-sub" id="brand-zone-sub">Red Bridge</div>
+      </div>
+    </div>
+    <div class="top-right">
+      <span id="coin-chip" class="coin-chip" title="Coins — earn by training and winning on the Slots">🪙 200</span>
+      <button id="btn-save" class="icon-btn" title="Force save">
+        <span class="icon-save"></span><span id="save-label">Save</span>
+      </button>
+      <button id="btn-sound" class="icon-btn" title="Toggle sound">
+        <span class="icon-sound"></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ======================= TAB 1 : SLOTS ======================= -->
+  <main id="tab-slots" class="tab">
+
+    <div class="zone-strip">
+      <div class="zone-chip">
+        <span class="zone-chip-label">YOU ARE IN</span>
+        <span class="zone-chip-name" id="zone-chip-name">Red Bridge</span>
+      </div>
+      <div class="zone-chip right">
+        <span class="zone-chip-label">MAX BET</span>
+        <span class="zone-chip-val" id="zone-chip-maxbet">5,000 XP</span>
+      </div>
+    </div>
+
+    <!-- Machine selector (Cash Tornado-style: pick your machine) -->
+    <div class="machine-row" id="machine-row"></div>
+
+    <!-- Reels -->
+    <div class="machine" id="machine">
+      <div class="machine-head">
+        <div class="lamp l1"></div><div class="lamp l2"></div><div class="lamp l3"></div><div class="lamp l4"></div><div class="lamp l5"></div>
+      </div>
+      <div class="reel-frame">
+        <div class="payline-marker left"></div>
+        <div class="payline-marker right"></div>
+        <div class="reels" id="reels">
+          <div class="reel"><div class="reel-strip" id="strip-0"></div></div>
+          <div class="reel"><div class="reel-strip" id="strip-1"></div></div>
+          <div class="reel"><div class="reel-strip" id="strip-2"></div></div>
+          <div class="reel"><div class="reel-strip" id="strip-3"></div></div>
+        </div>
+        <svg class="paylines-svg" id="paylines-svg" viewBox="0 0 100 216" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <!-- Result banner: an OVERLAY on the reels (no longer a reserved block in the bet panel) -->
+        <div id="result-banner" class="result-banner">
+          <div class="rb-tier" id="rb-tier">MAJOR WIN</div>
+          <div class="rb-pay" id="rb-pay">+2,500 XP</div>
+          <div class="rb-loot" id="rb-loot">+8 Coal</div>
+          <!-- DOUBLE UP: appears on a win — risk the net winnings on a fair coin toss -->
+          <button id="btn-gamble" class="gamble-btn hidden">⚡ RISK IT</button>
+          <!-- the coin itself, shown while the toss is in the air (tap to land it) -->
+          <div id="flip-coin" class="flip-coin hidden">🪙</div>
+        </div>
+        <div class="spin-shadow top"></div>
+        <div class="spin-shadow bottom"></div>
+      </div>
+      <div class="machine-foot">
+        <div class="tap-hint">TAP ANYWHERE TO SPIN</div>
+        <div id="machine-msg" class="machine-msg">Pick a skill below, size your bet — then tap anywhere on this screen to spin.</div>
+      </div>
+    </div>
+
+    <!-- FORTUNE progressive pot — visible only while the FORTUNE machine is selected -->
+    <div id="pot-display" class="pot-display hidden">
+      <span class="pot-crown">👑</span>
+      <span class="pot-label">FORTUNE POT</span>
+      <span id="pot-value" class="pot-value">500 XP</span>
+      <span class="pot-note">every spin feeds it · the JACKPOT pays it all</span>
+    </div>
+
+    <!-- HEAT — the visible win-streak meter: wins build it, losses bleed it -->
+    <div id="heat-meter" class="heat-meter"></div>
+
+    <!-- RECENT — a one-line momentum feed of your last spins -->
+    <div id="recent-line" class="recent-line"></div>
+
+    <!-- Bet controls (result banner sits in a reserved slot right below the multiplier row,
+         so the layout never shifts when a win/loss shows) -->
+    <div class="bet-panel">
+      <div class="bet-row">
+        <span class="bet-mult-label">BET MULTIPLIER</span>
+        <span class="payline-readout" id="payline-readout">1 PAYLINE ACTIVE</span>
+      </div>
+      <div class="mult-row" id="mult-row">
+        <button class="mult" data-mult="1">×1</button>
+        <button class="mult" data-mult="2">×2</button>
+        <button class="mult" data-mult="3">×3</button>
+        <button class="mult" data-mult="3.5">×3.5</button>
+        <button class="mult" data-mult="4">×4</button>
+        <button class="mult" data-mult="5">×5</button>
+        <button class="mult" data-mult="10">×10</button>
+      </div>
+      <!-- LIVE payout preview: each tier's net XP at the current bet. Reserved height,
+           updates in place as the slider moves — the page never shifts. -->
+      <div class="pay-preview" id="pay-preview"></div>
+      <div class="bet-row">
+        <span class="bet-amount-label" id="bet-amount-label">RISKING 100 XP</span>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="bet-slider" min="1" max="5000" step="10" value="100">
+        <div class="bet-input-wrap">
+          <input type="number" id="bet-input" min="1" max="5000" step="10" value="100">
+          <span class="xp-suffix">XP</span>
+        </div>
+      </div>
+      <div class="bet-meta">
+        <span id="skill-xp-readout">Mining: 0 / 83 XP to next</span>
+        <span id="bet-warn" class="warn hidden"></span>
+      </div>
+      <div class="spin-row">
+        <button id="btn-spin" class="spin-btn">SPIN</button>
+        <button id="btn-auto" class="auto-btn">AUTO
+<span>OFF</span></button>
+      </div>
+      <div class="odds-note">House edge is hidden. Your luck is not. — odds tuned 49–51%</div>
+    </div>
+  </main>
+
+  <!-- ======================= TAB 2 : TRAIN ======================= -->
+  <main id="tab-train" class="tab hidden">
+    <div class="train-head">
+      <div class="train-title">SLOW TRAINING</div>
+      <div class="train-sub" id="train-skill-line">Tap a skill below to select it</div>
+    </div>
+
+    <!-- AFK badge — lights up when the away-grind (half speed) takes over -->
+    <div id="afk-badge" class="afk-badge hidden"></div>
+
+    <div class="method-panel">
+      <div class="method-panel-head">
+        <span class="mp-label">TRAINING METHOD</span>
+        <span class="mp-req" id="mp-req"></span>
+      </div>
+      <div class="method-list" id="method-list"></div>
+    </div>
+
+    <div class="action-area">
+      <div class="action-row">
+        <div id="action-wrap">
+          <svg id="ring" viewBox="0 0 200 200">
+            <circle class="ring-bg" cx="100" cy="100" r="92"></circle>
+            <circle id="ring-fg" class="ring-fg" cx="100" cy="100" r="92"></circle>
+          </svg>
+          <button id="btn-action" class="action-btn">
+            <span class="ab-icon" id="ab-icon">⛏</span>
+            <span class="ab-name" id="ab-name">Mining</span>
+            <span class="ab-hint" id="ab-hint">Tap to speed up</span>
+          </button>
+        </div>
+        <!-- TAP STREAK — the live consecutive-click counter right next to the button.
+             +1 on every tap, grants bonus XP, rolls off while idle (same chain as the combo meter). -->
+        <div id="tap-streak" class="tap-streak">
+          <div class="ts-flame">🔥</div>
+          <div class="ts-num" id="ts-num">0</div>
+          <div class="ts-label">TAP STREAK</div>
+          <div class="ts-bonus" id="ts-bonus">tap to build</div>
+        </div>
+      </div>
+      <div class="action-status" id="action-status">Auto-trains while this tab is open · pauses when you leave · every tap adds 1 tick</div>
+      <!-- COMBO meter — fast taps chain bonus XP onto finished actions; the chain persists through completions and stays -->
+      <div id="combo-meter" class="combo-meter"></div>
+    </div>
+
+    <div class="gain-log" id="gain-log"></div>
+  </main>
+
+  <!-- ======================= TAB 3 : ZONES ======================= -->
+  <main id="tab-zones" class="tab hidden">
+    <div class="zones-head">
+      <div class="zones-title">THE FOUR ZONES</div>
+      <div class="zones-sub">Unlocked free at total-level breakpoints. Higher zones unlock bigger bet multipliers — and bigger max bets.</div>
+    </div>
+    <div class="zone-list" id="zone-list"></div>
+    <div class="zone-progress">
+      <div class="zp-labels">
+        <span id="zp-total">TOTAL LEVEL 4</span>
+        <span id="zp-next">NEXT ZONE: 101</span>
+      </div>
+      <div class="zp-bar"><div class="zp-fill" id="zp-fill"></div></div>
+    </div>
+  </main>
+
+  <!-- ======================= TAB 4 : INVENTORY ======================= -->
+  <main id="tab-inv" class="tab hidden">
+    <div class="inv-head">
+      <div class="inv-title">PACK</div>
+      <div class="inv-sub">Unlimited stacks · items never lost · finished goods can be consumed for XP</div>
+    </div>
+
+    <div class="inv-note" id="inv-note">Slots drop raw ingredients. Train to process them, then consume finished goods for a 1/10 XP refund across their whole chain — or hit CONSUME ALL to bank it all in one tap.</div>
+    <div class="inv-consumeall">
+      <button id="consume-all-btn" class="ca-btn" disabled>🍖 CONSUME ALL FINISHED GOODS</button>
+      <div id="consume-all-sub" class="ca-sub">Finish some training to get finished goods.</div>
+    </div>
+    <div class="inv-groups" id="inv-groups"></div>
+  </main>
+
+  <!-- ======================= TAB 5 : SHOP ======================= -->
+  <main id="tab-shop" class="tab hidden">
+    <div class="inv-head">
+      <div class="inv-title">SHOP</div>
+      <div class="inv-sub">Spend coins on temporary boosts for your skills and the Slots. Boosts are stackable — buy again to extend the timer (active buffs cap at 1h, Night Shift at 8h).</div>
+    </div>
+    <div class="inv-note" id="shop-note">Earn 🪙 coins by completing training actions and winning on the Slots. Higher bets and higher-tier training earn more.</div>
+    <div class="shop-list" id="shop-list"></div>
+  </main>
+
+  <!-- ======================= TAB 6 : HELP ======================= -->
+  <main id="tab-help" class="tab hidden">
+    <div class="inv-head">
+      <div class="inv-title">WINNING COMBINATIONS</div>
+      <div class="inv-sub">Only the MIDDLE payline pays — the reels always settle on the middle row. A bigger multiplier lights more paylines and unlocks bigger max bets.</div>
+    </div>
+
+    <div class="help-section">
+      <div class="hs-title">PAYTABLE</div>
+      <div id="help-skill-note" class="help-skill-note"></div>
+      <div id="help-paytable"></div>
+    </div>
+
+    <div class="help-section">
+      <div class="hs-title">LOOT &amp; COINS</div>
+      <div class="help-note">Every win also drops raw ingredients for your selected skill — 2 · 4 · 8 · 16 · 40 by tier, multiplied by your bet multiplier (×10 bet = 10× loot) — plus bonus 🪙 coins. Bigger bet = more loot. Items are never lost, only XP is ever staked.</div>
+    </div>
+
+    <div class="help-section">
+      <div class="hs-title">HOW IT WORKS</div>
+      <ul class="help-list">
+        <li><b>Train slow</b> on the Train tab — it auto-trains while the tab is open and every tap adds 1 tick. Actions earn XP, coins, and materials.</li>
+        <li><b>Auto-cycle</b> — when your selected method runs out of supplies, training cascades to the highest method that still has supplies (on the Train tab, the AFK engine, and offline earnings) instead of stalling.</li>
+        <li><b>Gamble fast</b> on the Slots — tap anywhere on the screen to spin. Stake XP in one skill: win more XP, or lose it (a skill can never drop below level 1).</li>
+        <li><b>Zones</b> unlock free at total-level breakpoints. Higher zones unlock bigger multipliers (up to ×10) and bigger max bets (up to 25,000 XP).</li>
+        <li><b>Consume</b> finished goods from the Pack to bank an XP refund across their whole chain — 1/10 of production XP, or 1/5 with Big Appetite. CONSUME ALL banks everything at once.</li>
+        <li><b>Shop</b> boosts are timed and stackable — buy the same boost again to extend its timer: better odds, fatter payouts, double loot, an XP shield, faster actions, an XP surge, and a bigger appetite. Active buffs cap at 1h; Night Shift (AFK training) stacks up to 8h.</li>
+        <li><b>Daily bonus</b> — claim once a day in the Shop. Consecutive days build your streak: 100 🪙 per streak day, up to 500 🪙.</li>
+        <li><b>DOUBLE UP</b> — after any win, risk your net winnings on a fair coin toss: heads and they double (you can keep doubling, up to 5 in a row), tails and they're gone — your stake comes back. The coin is fair, so the house edge never changes. Auto-spin banks wins instantly.</li>
+        <li><b>Daily grind</b> — complete 50 training actions in a day (Train tab, AFK grind, and offline all count) to claim 150 🪙 in the Shop. Resets at midnight.</li>
+        <li><b>Overnight training</b> — your last trained skill keeps grinding while you're away (welcome-back grant), at half speed / 2× the ticks, capped at 8h / 500 actions. It earns XP, items, and coins, so there's always a reason to check back the next day.</li>
+      </ul>
+      <div class="help-note">The house edge is hidden. Your luck is not. — odds tuned 49–51%</div>
+    </div>
+
+    <div class="help-section">
+      <div class="hs-title">YOUR RECORD</div>
+      <div id="help-stats" class="help-stats"></div>
+      <div class="help-note">Lifetime stats — spins, biggest wins and losses, actions trained, and how often the coin falls your way.</div>
+    </div>
+  </main>
+
+  <!-- ======================= SKILL GRID (3 x 8) ======================= -->
+  <div id="skill-grid-wrap">
+    <div class="sg-title"><span>SKILLS</span><span class="sg-hint">tap = select + XP · GO TRAIN NOW jumps you to the Train tab</span></div>
+    <div class="skill-grid" id="skill-grid"></div>
+  </div>
+
+  <!-- Sourcing popover (Train tab): tap a ⛓ requirement to see where it comes from -->
+  <div id="sourcing-pop" class="sourcing-pop hidden">
+    <div class="sp-head">
+      <span id="src-title"></span>
+      <button id="src-close" class="sp-close">✕</button>
+    </div>
+    <div id="src-body" class="sp-body"></div>
+    <button id="src-jump" class="src-jump-btn"></button>
+  </div>
+
+  <!-- XP detail popover -->
+  <div id="xp-pop" class="xp-pop hidden">
+    <div class="xp-skill" id="xp-pop-skill">Mining</div>
+    <div class="xp-levels"><span id="xp-pop-lvl">1</span> <span class="xp-dash">→</span> <span id="xp-pop-next">2</span></div>
+    <div class="xp-bar"><div class="xp-fill" id="xp-pop-fill"></div></div>
+    <div class="xp-nums"><span id="xp-pop-cur">0 XP</span><span id="xp-pop-need">83 XP</span></div>
+    <button id="xp-pop-train" class="xp-train-btn">⚒ GO TRAIN NOW</button>
+  </div>
+
+  <!-- ======================= BOTTOM NAV ======================= -->
+  <nav id="bottom-nav">
+    <button class="nav-btn active" data-tab="slots">
+      <span class="nb-icon">🎰</span><span class="nb-label">Slots</span>
+    </button>
+    <button class="nav-btn" data-tab="train">
+      <span class="nb-icon">⚒</span><span class="nb-label">Train</span>
+    </button>
+    <button class="nav-btn" data-tab="shop">
+      <span class="nb-icon">🛒</span><span class="nb-label">Shop</span>
+    </button>
+    <button class="nav-btn" data-tab="zones">
+      <span class="nb-icon">🗺</span><span class="nb-label">Zones</span>
+    </button>
+    <button class="nav-btn" data-tab="inv">
+      <span class="nb-icon">🎒</span><span class="nb-label">Pack</span>
+    </button>
+    <button class="nav-btn" data-tab="help">
+      <span class="nb-icon">📖</span><span class="nb-label">Help</span>
+    </button>
+  </nav>
+
+  <!-- Level up toast -->
+  <div id="toast" class="toast hidden">
+    <div class="toast-title" id="toast-title">LEVEL UP!</div>
+    <div class="toast-sub" id="toast-sub">Mining 12 → 13</div>
+  </div>
+</div>
+
+<div id="confetti"></div>
+<div id="particles"></div>
+<div id="screen-flash" aria-hidden="true"></div>
+
+<!-- ======================= WELCOME BACK (offline earnings) ======================= -->
+<div id="welcome-modal" class="welcome-modal hidden">
+  <div class="wb-card">
+    <div class="wb-eyebrow">WHILE YOU WERE GONE…</div>
+    <div class="wb-title">🌙 WELCOME BACK</div>
+    <div class="wb-time" id="wb-time">—</div>
+    <div class="wb-grid">
+      <div class="wb-cell"><span class="wb-k">SKILL</span><span class="wb-v" id="wb-skill">—</span></div>
+      <div class="wb-cell"><span class="wb-k">METHOD</span><span class="wb-v" id="wb-method">—</span></div>
+      <div class="wb-cell"><span class="wb-k">ACTIONS</span><span class="wb-v" id="wb-actions">0</span></div>
+      <div class="wb-cell"><span class="wb-k">XP</span><span class="wb-v wb-gold" id="wb-xp">+0 XP</span></div>
+      <div class="wb-cell"><span class="wb-k">COINS</span><span class="wb-v wb-gold" id="wb-coins">+0 🪙</span></div>
+      <div class="wb-cell wb-cell-wide"><span class="wb-k">MATERIALS</span><span class="wb-v" id="wb-items">—</span></div>
+    </div>
+    <div class="wb-note">Offline training grinds your last trained skill while you're away — at half speed (2× the ticks: a 5-tick action takes 10), so it's a proper overnight run, capped at 8 hours / 500 actions. It earns XP, items, and coins for your last trained skill. Your AFK grind also keeps working in-session whenever you go idle.</div>
+    <button id="wb-collect" class="wb-collect">COLLECT</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
