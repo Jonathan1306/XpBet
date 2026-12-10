@@ -78,12 +78,15 @@ input{font-family:inherit;}
 }
 .icon-btn:active{transform:scale(.94);}
 .icon-btn.saving{color:var(--gold);border-color:var(--gold-deep);}
-.icon-save,.icon-sound{width:14px;height:14px;display:inline-block;position:relative;}
+.icon-save,.icon-sound,.icon-haptic{width:14px;height:14px;display:inline-block;position:relative;}
 .icon-save::before{content:"";position:absolute;inset:2px;border:2px solid currentColor;border-top:none;border-radius:0 0 4px 4px;}
 .icon-save::after{content:"";position:absolute;left:4px;top:0;right:4px;height:2px;background:currentColor;}
 .icon-sound::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:4px;background:currentColor;border-radius:1px;}
 .icon-sound::after{content:"";position:absolute;left:4px;top:2px;border-right:3px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;}
 .icon-btn.muted .icon-sound{opacity:.3;}
+.icon-haptic::before{content:"";position:absolute;left:3px;top:1px;width:8px;height:12px;border:1.8px solid currentColor;border-radius:2px;}
+.icon-haptic::after{content:"";position:absolute;left:0;right:0;top:3px;bottom:3px;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;opacity:.85;}
+.icon-btn.muted .icon-haptic{opacity:.3;}
 .coin-chip{
   display:flex;align-items:center;gap:4px;
   padding:7px 11px;border-radius:10px;

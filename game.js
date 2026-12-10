@@ -1006,6 +1006,7 @@ function freshState() {
     zone: 'redbridge',             // zone the player is physically in
     selectedSkill: 'mining',       // slot target skill
     sound: true,
+    haptic: true,
     coins: CONFIG.COIN_START,      // shop currency
     boosts: {},                    // boost id -> expiry timestamp (ms)
     machine: 'classic',            // selected slot machine (classic | voltage | fortune)
@@ -1038,6 +1039,7 @@ function load() {
     if (f.zone === 'bumbridge') f.zone = 'redbridge'; // migrate pre-rename saves
     if (SKILLS.includes(s.selectedSkill)) f.selectedSkill = s.selectedSkill;
     f.sound = s.sound !== false;
+    f.haptic = s.haptic !== false;
     if (Array.isArray(s.recent)) f.recent = s.recent.slice(0, 8).filter(r => r && typeof r.name === 'string' && typeof r.net === 'number');
     // migrate legacy 4-skill saves: new skills default to 0 XP
     if (typeof s.coins === 'number' && isFinite(s.coins)) f.coins = Math.max(0, Math.round(s.coins));
@@ -1392,8 +1394,9 @@ function bumpLastInput() {
   if (state) state.lastInput = Date.now();
   cancelDemo(); // any input kills a pending attract-mode timer
 }
-/* Haptics (mobile): the phone itself talks to the player. No-op where unsupported. */
+/* Haptics (mobile): the phone itself talks to the player. Respects the haptic toggle & no-ops where unsupported. */
 function vibrate(pattern) {
+  if (state && state.haptic === false) return;
   try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(pattern); } catch {}
 }
 
@@ -3387,8 +3390,19 @@ function init() {
   // skill bar — expand / collapse the 3x8 grid (frees vertical space on mobile)
   if ($('#sg-toggle')) $('#sg-toggle').addEventListener('click', (e) => { e.preventDefault(); toggleGrid(); });
 
-  // save + sound
+  // save + haptic + sound
   $('#btn-save').addEventListener('click', () => { audio.click(); save(); });
+  if ($('#btn-haptic')) {
+    $('#btn-haptic').addEventListener('click', () => {
+      state.haptic = !state.haptic;
+      $('#btn-haptic').classList.toggle('muted', !state.haptic);
+      audio.click();
+      if (state.haptic) vibrate(25);
+      save();
+      showToast('HAPTICS', state.haptic ? 'Vibration enabled' : 'Vibration disabled');
+    });
+    $('#btn-haptic').classList.toggle('muted', !state.haptic);
+  }
   $('#btn-sound').addEventListener('click', () => {
     state.sound = !state.sound;
     $('#btn-sound').classList.toggle('muted', !state.sound);
