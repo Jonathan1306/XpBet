@@ -1478,15 +1478,24 @@ function reelFlash() {
   void f.offsetWidth;
   f.classList.add('flash-win');
 }
-/* WIN CELLS — after a win, the four paying-line faces glow gold on the reels.
-   The settled target cell is strip index STRIP_RANDOM_CELLS in each reel. */
-function markWinCells() {
+/* WIN CELLS — after a win, the matching faces on every winning payline glow gold.
+   Each hit specifies the row offsets per reel (0 = top, 1 = middle, 2 = bottom) and how
+   many reels matched (3 or 4 from the left). */
+function markWinCells(hits = null) {
   $$('.reel-strip .sym.win-cell').forEach(el => el.classList.remove('win-cell'));
-  for (let r = 0; r < 4; r++) {
-    const el = $('#strip-' + r);
-    if (!el || !el.children) continue;
-    const cell = el.children[CONFIG.STRIP_RANDOM_CELLS];
-    if (cell) cell.classList.add('win-cell');
+  const list = Array.isArray(hits) && hits.length
+    ? hits
+    : [{ rows: [1, 1, 1, 1], count: 4 }];
+  for (const h of list) {
+    const rows = h.rows || [1, 1, 1, 1];
+    const count = h.count || 4;
+    for (let r = 0; r < count; r++) {
+      const el = $('#strip-' + r);
+      if (!el || !el.children) continue;
+      const cellIdx = (CONFIG.STRIP_RANDOM_CELLS - 1) + (rows[r] ?? 1);
+      const cell = el.children[cellIdx];
+      if (cell) cell.classList.add('win-cell');
+    }
   }
   const m = $('#machine');
   if (m && m.classList) { m.classList.add('winning'); setTimeout(() => m.classList.remove('winning'), 2800); }
@@ -2028,13 +2037,13 @@ async function demoSpin() {
   hideWinLine();
   $('#machine-msg').textContent = machine.name + ' — attract mode…';
   $('#machine-msg').className = 'machine-msg demo-msg';
-  const { outcome, strips } = rollResult(false, sk, machine.id);
+  const { outcome, strips, hits } = rollResult(false, sk, machine.id, slots.mult);
   renderStrips(strips);
   void document.querySelector('.reel-frame').offsetHeight;
   settleStrips();
   await sleep(CONFIG.REEL_SETTLE_WAIT_MS + 400);
   el.classList.remove('spinning');
-  if (outcome.name !== 'LOSS') showWinLine(); // the hook: a real win lands on the reels
+  if (outcome.name !== 'LOSS') { showWinLine(hits); markWinCells(hits); } // the hook: a real win lands on the reels
   $('#machine-msg').textContent = 'DEMO — TAP ANYWHERE TO PLAY FOR REAL';
   $('#machine-msg').className = 'machine-msg demo-msg';
   slots.demo = false;
@@ -2052,29 +2061,30 @@ function effectiveZone() {
 function allowedMults() { return effectiveZone().mults; }
 
 /* ---- paylines ----
-   Six possible lines across the 3-row window (viewBox 0 0 100 216, row centers 36/108/180).
-   Bigger multiplier = more lines lit — the machine visibly commits more as you risk more.
-   ×1: 1 (middle) · ×2: 2 · ×3: 3 · ×3.5: 4 · ×4: 5 · ×5: 6 · ×10: 6 (full-bright).
-   Only the MIDDLE line pays (that's where the reels settle). */
+   Six real paylines across the 3x4 reel window (viewBox 0 0 100 216, row centers 36/108/180).
+   Each payline defines its SVG path AND the row index (0 = top, 1 = middle, 2 = bottom) on
+   each of the 4 reels. Every active payline is evaluated left-to-right on every spin:
+   ×1: 1 (middle) · ×2: 2 (+top) · ×3: 3 (+bottom) · ×3.5: 4 (+diag ↘) · ×4: 5 (+diag ↗) · ×5/×10: 6 (+V). */
 const PAYLINE_DEFS = [
-  { id: 'middle', d: 'M0,108 L100,108' },
-  { id: 'top',    d: 'M0,36 L100,36' },
-  { id: 'bottom', d: 'M0,180 L100,180' },
-  { id: 'diag1',  d: 'M0,36 L100,180' },
-  { id: 'diag2',  d: 'M0,180 L100,36' },
-  { id: 'v',      d: 'M0,36 L50,180 L100,36' },
+  { id: 'middle', label: 'Middle',     d: 'M0,108 L100,108',        rows: [1, 1, 1, 1] },
+  { id: 'top',    label: 'Top',        d: 'M0,36 L100,36',          rows: [0, 0, 0, 0] },
+  { id: 'bottom', label: 'Bottom',     d: 'M0,180 L100,180',        rows: [2, 2, 2, 2] },
+  { id: 'diag1',  label: 'Diagonal ↘', d: 'M0,36 L100,180',         rows: [0, 1, 1, 2] },
+  { id: 'diag2',  label: 'Diagonal ↗', d: 'M0,180 L100,36',         rows: [2, 1, 1, 0] },
+  { id: 'v',      label: 'V-Line',     d: 'M0,36 L50,180 L100,36',  rows: [0, 2, 2, 0] },
 ];
 function paylinesFor(mult) {
   const n = mult >= 10 ? 6 : mult >= 5 ? 6 : mult >= 4 ? 5 : mult >= 3.5 ? 4 : mult >= 3 ? 3 : mult >= 2 ? 2 : 1;
   return PAYLINE_DEFS.slice(0, n);
 }
 const SVG_NS = 'http://www.w3.org/2000/svg';
+let _activeWinLines = [];
 function renderPaylines() {
   const svg = $('#paylines-svg');
   if (!svg) return;
   const active = paylinesFor(slots.mult);
   const hi = slots.mult >= 10;
-  const hadWin = !!document.querySelector('#paylines-svg .win-line');
+  const savedWins = _activeWinLines.slice();
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   for (const p of PAYLINE_DEFS) {
     const path = document.createElementNS(SVG_NS, 'path');
@@ -2082,24 +2092,28 @@ function renderPaylines() {
     path.setAttribute('class', 'pline ' + (active.includes(p) ? (hi ? 'hi' : 'on') : 'off'));
     svg.appendChild(path);
   }
-  if (hadWin) showWinLine(); // rebuild must not erase a live win highlight
+  if (savedWins.length) showWinLine(savedWins); // rebuild must not erase live win highlights
   const ro = $('#payline-readout');
   if (ro) ro.textContent = active.length + ' PAYLINE' + (active.length > 1 ? 'S' : '') + ' ACTIVE';
 }
-function showWinLine() {
+function showWinLine(hits = null) {
   const svg = $('#paylines-svg');
   if (!svg) return;
-  let w = document.querySelector('#paylines-svg .win-line');
-  if (!w) {
-    w = document.createElementNS(SVG_NS, 'path');
+  hideWinLine();
+  const list = Array.isArray(hits) && hits.length ? hits : [PAYLINE_DEFS[0]];
+  _activeWinLines = list;
+  for (const h of list) {
+    const def = PAYLINE_DEFS.find(p => p.id === h.id) || h;
+    if (!def || !def.d) continue;
+    const w = document.createElementNS(SVG_NS, 'path');
     w.setAttribute('class', 'win-line');
-    w.setAttribute('d', PAYLINE_DEFS[0].d); // the middle line is the paying line
+    w.setAttribute('d', def.d);
     svg.appendChild(w);
   }
 }
 function hideWinLine() {
-  const w = document.querySelector('#paylines-svg .win-line');
-  if (w) w.remove();
+  _activeWinLines = [];
+  $$('#paylines-svg .win-line').forEach(w => w.remove());
 }
 /* auto-spin toggle (button lives in the spin row) */
 function setAutoSpin(on) {
@@ -2397,80 +2411,183 @@ function spinOrSkip() {
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function other(arr, x) { const o = arr.filter(s => s.i !== x.i); return o.length ? pick(o) : x; }
 
-// Decide the outcome from the machine's table, then build 4 reel strips
-// (STRIP_RANDOM_CELLS + 3 cells) whose MIDDLE row lands exactly on the outcome's
-// pattern, using the unified CLASSIC symbol set (wilds may complete the line).
-// LOSS spins get a "near miss" tease: the TOP row shows three-of-a-kind while the
-// payline shows four different faces.
+// Real slot machine payline evaluation:
+// Evaluates every active payline left-to-right across the 3x4 visible grid (rows 0=top, 1=middle, 2=bottom).
+// - 3-of-a-kind from reel 1 (with WILD substitution) pays MINI (low), MINOR (mid), or MAJOR (high).
+// - 4-of-a-kind from reel 1 (with WILD substitution) pays MEGA (low/mid) or JACKPOT (high/4 wilds).
+// - Every active payline (middle, top, bottom, diagonals, V-line) pays when hit!
+const TIER_RANK = { LOSS: 0, MINI: 1, MINOR: 2, MAJOR: 3, MEGA: 4, JACKPOT: 5 };
+function symMetaById(id) {
+  return CLASSIC_SYMS.find(x => x.i === id) || null;
+}
+function evaluateLine(lineSyms, machine) {
+  // Find first non-wild symbol from left to right
+  let targetId = null;
+  for (const id of lineSyms) {
+    if (id !== WILD) { targetId = id; break; }
+  }
+  // Count consecutive matching symbols from reel 0 (WILD matches anything)
+  let count = 0;
+  for (const id of lineSyms) {
+    if (id === WILD || id === targetId) count++;
+    else break;
+  }
+  if (count < 3) return null;
+  const meta = targetId ? symMetaById(targetId) : { cls: 'high', name: 'WILD', i: WILD };
+  const cls = meta ? meta.cls : 'low';
+  let tierName;
+  if (count === 4) {
+    tierName = (cls === 'high') ? 'JACKPOT' : 'MEGA';
+  } else {
+    tierName = (cls === 'high') ? 'MAJOR' : (cls === 'mid' ? 'MINOR' : 'MINI');
+  }
+  const out = machine.outcomes.find(o => o.name === tierName) || machine.outcomes[0];
+  return {
+    tier: tierName,
+    outcome: out,
+    count,
+    symId: targetId || WILD,
+    symName: meta ? meta.name : 'WILD',
+  };
+}
+function evaluateGrid(grid, mult, machine) {
+  // grid is [row0[0..3], row1[0..3], row2[0..3]]
+  const activeLines = paylinesFor(mult);
+  const hits = [];
+  for (const pl of activeLines) {
+    const lineSyms = pl.rows.map((rowIdx, reelIdx) => grid[rowIdx][reelIdx]);
+    const res = evaluateLine(lineSyms, machine);
+    if (res) {
+      hits.push({
+        id: pl.id,
+        label: pl.label,
+        rows: pl.rows,
+        count: res.count,
+        tier: res.tier,
+        outcome: res.outcome,
+        symId: res.symId,
+        symName: res.symName,
+      });
+    }
+  }
+  return hits;
+}
+
 const rand4 = a => [0, 1, 2, 3].map(() => pick(a).i);
 
 // --- classic paytable builders (the WILD substitutes to complete the line) ---
-// How many wilds fill the winning line — weighted toward fewer, so a win usually
-// reads as a clean 3/4-of-a-kind with an occasional wild completing it.
 function wildCount(max) {
   const r = Math.random();
   if (max >= 2) return r < 0.42 ? 0 : (r < 0.78 ? 1 : 2);
   return r < 0.62 ? 0 : 1;
 }
-// 3-of-a-kind + a non-matching break on the 4th reel, up to `maxW` wilds in place.
 function comboLine3(base, maxW, breakSym) {
   const cells = [base.i, base.i, base.i];
   const idx = [0, 1, 2].sort(() => Math.random() - 0.5).slice(0, wildCount(maxW));
   idx.forEach(k => { cells[k] = WILD; });
-  cells.push(breakSym.i); // a clear break — never a wild, never the base
+  cells.push(breakSym.i);
   return cells;
 }
-// 4-of-a-kind with up to `maxW` wilds (reads as a clean big win).
 function comboLine4(base, maxW) {
   const cells = [base.i, base.i, base.i, base.i];
   const idx = [0, 1, 2, 3].sort(() => Math.random() - 0.5).slice(0, wildCount(maxW));
   idx.forEach(k => { cells[k] = WILD; });
   return cells;
 }
-function rollResult(luck = false, skill = null, machineId = null) {
+
+// Build a 3x4 visible grid whose active paylines accurately realize the rolled outcome
+// (placed onto any active payline — middle, top, bottom, diagonals, or V — so players
+// genuinely win on top, bottom, and diagonal lines whenever those paylines are active).
+function rollResult(luck = false, skill = null, machineId = null, mult = null) {
   const P = reelPoolsFor(skill);
   const machine = machineId ? machineById(machineId)
     : (typeof state !== 'undefined' && state && state.machine) ? activeMachine()
     : machineById('classic');
-  // Lucky Charm (luck=true): damp the LOSS probability; the win tiers share the
-  // freed weight proportionally. Without the boost this is exactly the base table.
+  const activeMult = (typeof mult === 'number' && mult > 0) ? mult
+    : (typeof slots !== 'undefined' && slots.mult) ? slots.mult : 1;
+  const activeLines = paylinesFor(activeMult);
+
   const table = machineTable(machine, !!luck);
   let r = Math.random(), acc = 0, out = table[0];
   for (const o of table) { acc += o.p; if (r < acc) { out = o; break; } }
-  let target, top, bottom;
-  const nonWild = P.ALL.filter(x => x.cls !== 'wild'); // faces that can break a line
+
+  const nonWild = P.ALL.filter(x => x.cls !== 'wild');
+  let grid = null;
+
   if (out.name === 'LOSS') {
-    // near-miss tease: TOP row shows three-of-a-kind, payline shows four different
-    const s = pick(nonWild);
-    const pool = nonWild.filter(x => x.i !== s.i);
-    const sh = pool.slice().sort(() => Math.random() - 0.5);
-    top = [s.i, s.i, s.i, sh[0].i];
-    target = [sh[0].i, sh[1].i, sh[2].i, sh[3].i];
-    bottom = rand4(P.ALL);
-  } else if (out.name === 'MINI' || out.name === 'MINOR' || out.name === 'MAJOR') {
-    const pool = out.name === 'MINI' ? P.LOWS : out.name === 'MINOR' ? P.MIDS : P.HIGHS;
-    const s = pick(pool);
-    // 3-of-a-kind on the middle line; 0–2 WILDs may substitute in so the combo
-    // visibly completes. 4th reel = a clear non-matching, non-wild break.
-    const breakSym = pick(nonWild.filter(x => x.i !== s.i && x.cls !== s.cls)); // different tier → reads as exactly 3-of-a-kind
-    target = comboLine3(s, 2, breakSym);
-    top = rand4(P.ALL); bottom = rand4(P.ALL);
-  } else if (out.name === 'MEGA') {
-    const s = pick(P.LOWS.concat(P.MIDS));
-    target = comboLine4(s, 1);
-    top = [s.i, s.i, s.i, other(P.ALL, s).i];
-    bottom = rand4(P.ALL);
-  } else { // JACKPOT
-    const s = pick(P.HIGHS);
-    target = comboLine4(s, 1);
-    top = [s.i, s.i, s.i, s.i];
-    bottom = rand4(P.ALL);
+    // Generate a 3x4 grid where NO active payline wins.
+    // If top/bottom aren't active (e.g. ×1 bet), allow a near-miss 3-of-a-kind on an INACTIVE line!
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const g = [rand4(nonWild), rand4(nonWild), rand4(nonWild)];
+      // Optional near-miss tease on an inactive line (never an active payline)
+      const inactiveLines = PAYLINE_DEFS.filter(pl => !activeLines.some(a => a.id === pl.id));
+      if (inactiveLines.length && attempt === 0) {
+        const teaseLine = pick(inactiveLines);
+        const s = pick(nonWild);
+        const brk = pick(nonWild.filter(x => x.i !== s.i));
+        const teaseSyms = [s.i, s.i, s.i, brk.i];
+        teaseLine.rows.forEach((rowIdx, reelIdx) => { g[rowIdx][reelIdx] = teaseSyms[reelIdx]; });
+      }
+      if (evaluateGrid(g, activeMult, machine).length === 0) {
+        grid = g;
+        break;
+      }
+    }
+    // Deterministic fallback guaranteed to have zero 3-in-a-row on any line
+    if (!grid) {
+      grid = [
+        [nonWild[0].i, nonWild[1].i, nonWild[2].i, nonWild[3].i],
+        [nonWild[4].i, nonWild[5].i, nonWild[6].i, nonWild[7].i],
+        [nonWild[8].i, nonWild[9].i, nonWild[10].i, nonWild[0].i],
+      ];
+    }
+  } else {
+    // Pick which active payline(s) will carry this win — middle, top, bottom, diagonal, or V!
+    const chosenLine = pick(activeLines);
+    let comboSyms;
+    if (out.name === 'MINI' || out.name === 'MINOR' || out.name === 'MAJOR') {
+      const pool = out.name === 'MINI' ? P.LOWS : out.name === 'MINOR' ? P.MIDS : P.HIGHS;
+      const s = pick(pool);
+      const breakSym = pick(nonWild.filter(x => x.i !== s.i && x.cls !== s.cls));
+      comboSyms = comboLine3(s, 2, breakSym);
+    } else if (out.name === 'MEGA') {
+      const s = pick(P.LOWS.concat(P.MIDS));
+      comboSyms = comboLine4(s, 1);
+    } else { // JACKPOT
+      const s = pick(P.HIGHS);
+      comboSyms = comboLine4(s, 1);
+    }
+
+    // Fill background cells with non-wilds so the grid evaluates cleanly to `out.name`
+    // (or naturally hits a multi-line combo up to `out.name`'s tier).
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const g = [rand4(nonWild), rand4(nonWild), rand4(nonWild)];
+      chosenLine.rows.forEach((rowIdx, reelIdx) => { g[rowIdx][reelIdx] = comboSyms[reelIdx]; });
+      const hits = evaluateGrid(g, activeMult, machine);
+      if (hits.length > 0) {
+        const bestRank = Math.max(...hits.map(h => TIER_RANK[h.tier] || 0));
+        if (bestRank === TIER_RANK[out.name]) {
+          grid = g;
+          break;
+        }
+      }
+    }
+    if (!grid) {
+      // Deterministic non-matching filler rows + the chosen winning line
+      grid = [
+        [nonWild[0].i, nonWild[1].i, nonWild[2].i, nonWild[3].i],
+        [nonWild[4].i, nonWild[5].i, nonWild[6].i, nonWild[7].i],
+        [nonWild[8].i, nonWild[9].i, nonWild[10].i, nonWild[0].i],
+      ];
+      chosenLine.rows.forEach((rowIdx, reelIdx) => { grid[rowIdx][reelIdx] = comboSyms[reelIdx]; });
+    }
   }
+
+  const hits = evaluateGrid(grid, activeMult, machine);
+  const [top, target, bottom] = grid;
+
   // Build strips. LAYOUT: [17 random, TOP, TARGET, BOTTOM, trailing randoms].
-  // TARGET sits at index STRIP_RANDOM_CELLS (18) — the cell that settles on the
-  // middle (paying) row. The long TRAILING randoms are what the player sees first
-  // (the strip starts above the frame and falls down), streaming by as the reel
-  // travels REEL_TRAVEL_CELLS before settling.
+  // TOP sits at index 17, TARGET (middle) at index 18, BOTTOM at index 19.
   const strips = [];
   for (let r2 = 0; r2 < 4; r2++) {
     const cells = [];
@@ -2479,7 +2596,7 @@ function rollResult(luck = false, skill = null, machineId = null) {
     for (let k = 0; k <= CONFIG.REEL_TRAVEL_CELLS; k++) cells.push(pick(P.ALL).i);
     strips.push(cells);
   }
-  return { outcome: out, strips };
+  return { outcome: out, strips, hits };
 }
 
 async function spin() {
@@ -2507,7 +2624,7 @@ async function spin() {
   $('#machine-msg').className = 'machine-msg';
 
   audio.spinStart();
-  const { outcome, strips } = rollResult(boostActive('luck'), sk, machine.id); // Lucky Charm shifts the odds
+  const { strips, hits } = rollResult(boostActive('luck'), sk, machine.id, slots.mult); // Lucky Charm shifts the odds
   renderStrips(strips);
   void document.querySelector('.reel-frame').offsetHeight; // force reflow
   settleStrips();
@@ -2521,7 +2638,8 @@ async function spin() {
   // the FORTUNE pot is fed by every FORTUNE spin, win or lose
   if (machine.progressive) feedPot(potGrowth(staked));
 
-  if (outcome.name === 'LOSS') {
+  if (!hits.length) {
+    const outcome = machine.outcomes[0]; // LOSS
     // XP Shield: only half the stake is lost
     const lost = boostActive('protect') ? Math.max(1, Math.round(staked * CONFIG.PROTECT_FRACTION)) : staked;
     removeXP(sk, lost);
@@ -2542,15 +2660,25 @@ async function spin() {
     $('#machine-msg').className = 'machine-msg bad';
     floatXP(`-${fmt(lost)} XP`, 'loss');
   } else {
-    // FORTUNE jackpot: the whole pot rides along on top of the 40× payout
+    // Pick highest-ranked winning line for banner/SFX, and sum payouts across all winning paylines
+    const bestHit = hits.reduce((best, h) =>
+      (TIER_RANK[h.tier] || 0) > (TIER_RANK[best.tier] || 0) ? h : best, hits[0]);
+    const outcome = bestHit.outcome;
+    // FORTUNE jackpot: the whole pot rides along on top of the 80× payout
     let potPay = 0;
-    if (machine.progressive && outcome.name === 'JACKPOT') potPay = payAndResetPot();
+    if (machine.progressive && hits.some(h => h.tier === 'JACKPOT')) potPay = payAndResetPot();
     // HEAT pays: each streak point = +1% payout · Fat Payouts: +25%
-    const mult = outcome.pay * (1 + heatBonus()) * (boostActive('payout') ? CONFIG.PAYOUT_BONUS : 1);
-    const net = Math.round(staked * mult) - staked;
+    const bonusMult = (1 + heatBonus()) * (boostActive('payout') ? CONFIG.PAYOUT_BONUS : 1);
+    // Primary winning line returns stake + profit; additional simultaneous winning lines add their profit
+    const primaryPaid = Math.round(staked * outcome.pay * bonusMult);
+    const extraLinesProfit = hits
+      .filter(h => h !== bestHit)
+      .reduce((sum, h) => sum + Math.max(0, Math.round(staked * (h.outcome.pay - 1) * bonusMult)), 0);
+    const net = (primaryPaid - staked) + extraLinesProfit;
     addXP(sk, net);
     if (potPay > 0) addXP(sk, potPay);
-    const lootN = Math.max(1, Math.round(outcome.loot * slots.mult * (boostActive('loot') ? CONFIG.LOOT_BONUS : 1)));
+    const totalLootBase = hits.reduce((sum, h) => sum + h.outcome.loot, 0);
+    const lootN = Math.max(1, Math.round(totalLootBase * slots.mult * (boostActive('loot') ? CONFIG.LOOT_BONUS : 1)));
     const lootId = slotLootDrop(sk, levelFromXP(state.skills[sk].xp));
     if (lootId) addItem(lootId, lootN);
     const winCoins = Math.max(1, Math.round((net + potPay) * CONFIG.COIN_RATE_WIN));
@@ -2573,9 +2701,10 @@ async function spin() {
       if (outcome.name === 'MINOR') reelFlash();
       if ((state.heat || 0) >= CONFIG.HEAT_MAX) audio.heatUp(); // streak-max reward sting
     }
+    const lineNames = hits.map(h => h.label).join(' + ');
     const parts = [];
     // the payout ALWAYS includes the bet — say so, so a win never reads as a loss
-    parts.push(`your ${fmt(staked)} bet came back · +${fmt(net)} profit`);
+    parts.push(`${lineNames} line${hits.length > 1 ? 's' : ''} · +${fmt(net)} profit`);
     if (potPay > 0) parts.push('👑 POT +' + fmt(potPay) + ' XP');
     if (lootId) parts.push(`+${lootN} ${ITEMS[lootId].name}`);
     parts.push(`+${winCoins} 🪙`);
@@ -2588,9 +2717,9 @@ async function spin() {
     slots.gamble = { active: gActive, net: gActive ? net : 0, streak: 0, flipping: false };
     showBanner(outcome, net + potPay, parts.join('  '), { countUp: big, paid });
     renderGamble();
-    showWinLine(); // highlight the paying line straight through the winning combo
-    markWinCells(); // the winning faces glow on the reels
-    $('#machine-msg').textContent = `${outcome.name}! PAID ${fmt(paid)} XP to ${SKILL_META[sk].name} — bet included.`;
+    showWinLine(hits); // highlight every paying line straight through the winning combo(s)
+    markWinCells(hits); // the winning faces glow on the reels
+    $('#machine-msg').textContent = `${outcome.name} (${lineNames})! PAID ${fmt(paid)} XP to ${SKILL_META[sk].name} — bet included.`;
     $('#machine-msg').className = 'machine-msg good';
     floatXP(`+${fmt(net)} XP`, 'gain');
   }
@@ -3005,7 +3134,7 @@ function renderHelp() {
   if (!box) return;
   box.innerHTML = '';
   const noteEl = $('#help-skill-note');
-  if (noteEl) noteEl.textContent = `One learnable paytable on every machine. 3 of a kind pays on the middle line — the higher the face, the bigger the tier. The WILD (🃏 joker) substitutes for any face to complete your combo, and 4 of a kind is a MEGA or JACKPOT. Every WIN pays back your full bet — the × is the TOTAL payout (bet + profit), so a win is always at least your XP back.`;
+  if (noteEl) noteEl.textContent = `One learnable paytable on every machine. Match 3 or 4 of a kind from left to right along any active payline (middle, top, bottom, diagonals, or V-line — raise your bet multiplier to light up more paylines). The WILD (🃏 joker) substitutes for any face to complete your combo. Every WIN pays back your full bet — the × is the TOTAL payout (bet + profit), so a win is always at least your XP back.`;
   const P = reelPoolsFor(state.selectedSkill);
   const wildChip = P.WILDS.map(s => `<span class="sym-chip wild-chip" title="${symName(s.i)}">${symIcon(s.i)}</span>`).join('');
   const tiers = [
@@ -3028,7 +3157,7 @@ function renderHelp() {
       return `<div class="pay-row ${t.cls}">
         <div class="pay-left">
           <div class="pay-tier">${t.name}</div>
-          <div class="pay-pattern">${t.kind} — ${t.note} on the middle line</div>
+          <div class="pay-pattern">${t.kind} — ${t.note} on any active payline</div>
           <div class="pay-syms">${icons}${t.pool.length > 8 ? `<span class="sym-more">+${t.pool.length - 8}</span>` : ''}</div>
         </div>
         <div class="pay-right">
