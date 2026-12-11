@@ -1177,13 +1177,15 @@ function evaluateGrid(grid, count) {
    Priority: BONUS (scatter) > JACKPOT (crown 4-of) > MEGA > MAJOR > MINOR >
    MINI > LOSS. A crown 3-of reads as MAJOR (pays 144); a crown 4-of is the
    JACKPOT (pays 720). */
-const TIER_RANK = { LOSS: 0, MINI: 1, MINOR: 2, MAJOR: 3, MEGA: 4, JACKPOT: 5 };
+const TIER_RANK = { LOSS: 0, WIN: 1, MINI: 2, MINOR: 3, MAJOR: 4, MEGA: 5, JACKPOT: 6 };
 function tierForLine(base, run) {
   const cls = SYMBOL_CLASS[base];
   if (cls === 'crown') return run >= 4 ? 'JACKPOT' : 'MAJOR';
   if (cls === 'high' || cls === 'wild') return run >= 4 ? 'MEGA' : 'MAJOR';
   if (cls === 'mid') return 'MINOR';
-  if (cls === 'low') return 'MINI';
+  // Low-symbol 2/3-of combinations are ordinary wins. MINI is reserved
+  // exclusively for the 4-of-a-kind low-symbol jackpot (the 24× paytable row).
+  if (cls === 'low') return run >= 4 ? 'MINI' : 'WIN';
   return 'LOSS';
 }
 function deriveOutcomeName(linePays, bonus) {
@@ -1546,7 +1548,7 @@ function boostedPay(basePay, name, opts) {
   // BONUS pinwheel are heat-independent — the big prizes are stable, and the
   // (deliberately low-key) heat mechanic never shows on a jackpot. Pass {noHeat}
   // (the jackpot strip does) to read clean base values with no heat at all.
-  const basic = (name === 'MINI' || name === 'MINOR' || name === 'MAJOR');
+  const basic = (name === 'WIN' || name === 'MINI' || name === 'MINOR' || name === 'MAJOR');
   let m = basePay * (basic && !opts.noHeat ? (1 + heatBonus()) : 1);
   if (boostActive('payout')) m *= CONFIG.PAYOUT_BONUS;
   // ✨ BLESSINGS (spin-triggered gifts) — each multiplies at its exact payoff path
@@ -4025,7 +4027,7 @@ async function spin() {
     renderGamble();
     for (const id of winLines) showWinLine(id); // the bright line only ever means "you won"
     highlightWinCells(outcome.linePays); // only the paying faces glow; the rest dim
-    const tierWord = outcome.name === 'JACKPOT' ? 'JACKPOT' : outcome.name + ' JACKPOT';
+    const tierWord = outcome.name === 'JACKPOT' ? 'JACKPOT' : outcome.name === 'WIN' ? 'WIN' : outcome.name + ' JACKPOT';
     $('#machine-msg').textContent = `${tierWord}! ${fmt(gross)} XP to ${SKILL_META[sk].name}${potPay ? ' + POT' : ''}`;
     $('#machine-msg').className = 'machine-msg good';
     floatXP(`+${fmt(paid)} XP`, 'gain');
@@ -4276,13 +4278,13 @@ function showBanner(tier, lootText, opts = {}) {
   const isLoss = tier.name === 'LOSS';
   if (isLoss) b.classList.add('lost');
   // Every win tier is a named JACKPOT (see the "JACKPOTS YOU CAN WIN" strip), so
-  // each one earns the GREEN celebration — MINI is the smallest jackpot, not a
-  // "regular" win. The top tier reads "JACKPOT" alone; the rest read
-  // "MINI / MINOR / MAJOR / MEGA JACKPOT".
+  // Only actual jackpot tiers receive jackpot labels. Ordinary low-symbol wins
+  // are shown as a regular WIN; MINI is reserved for a 4-of-a-kind low symbol.
   let label;
   if (isLoss) label = 'NO LUCK';
   else if (tier.name === 'BONUS') label = 'BONUS WIN';
   else if (tier.name === 'JACKPOT') label = 'JACKPOT';
+  else if (tier.name === 'WIN') label = 'WIN';
   else label = tier.name + ' JACKPOT';
   $('#rb-tier').textContent = label;
   // GROSS win amount on the banner (moved off the pinned win-row). Losses show
