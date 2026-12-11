@@ -22,10 +22,10 @@
 /* --grid-h = how tall the skill area is right now. The XP popover sits on top of it,
    so this flips with the collapsible grid: tall when the 3x8 grid is open, slim
    when it's collapsed to the bar. Defined on #app (the popover is its descendant). */
-#app{--grid-h:250px;}
+#app{--grid-h:320px;}
 #app.grid-collapsed{--grid-h:46px;}
 @media (max-width:768px){
-  #app{--grid-h:344px;}
+  #app{--grid-h:435px;}
   #app.grid-collapsed{--grid-h:46px;}
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
@@ -987,7 +987,7 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 /* the 3x8 grid itself — animates open/closed. Collapsed = height 0, clipped. */
 .skill-grid{
   display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
-  gap:5px;height:200px;margin-top:8px;opacity:1;overflow:hidden;
+  gap:5px;height:268px;margin-top:8px;opacity:1;overflow:hidden;
   transition:height .32s ease,opacity .24s ease,margin-top .32s ease;
 }
 #app.grid-collapsed .skill-grid{height:0;opacity:0;margin-top:0;pointer-events:none;}
@@ -1002,7 +1002,7 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 .sg-cell .sc-name{
   display:block;width:100%;padding:0 2px;text-align:center;
   font-size:8.5px;font-weight:800;letter-spacing:.02em;color:var(--dim);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2;min-height:12px;
 }
 .sg-cell .sc-lvl{font-size:11.5px;font-weight:800;line-height:1.05;color:var(--text);}
 .sg-cell.active{
@@ -1029,7 +1029,7 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
   .skill-grid{
     grid-template-columns:repeat(4,minmax(0,1fr));
     grid-template-rows:repeat(6,minmax(0,1fr));
-    height:min(300px,46vh);gap:5px;margin-top:6px;
+    height:min(390px,56vh);gap:5px;margin-top:6px;
   }
   .sg-cell{gap:1px;padding:3px 3px;border-radius:9px;}
   .sg-cell .sc-icon{font-size:18px;line-height:1;}
@@ -1038,7 +1038,7 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
   .sg-cell.total .sc-lvl{font-size:12.5px;}
 }
 @media (max-width:360px){
-  .skill-grid{gap:4px;height:min(282px,44vh);}
+  .skill-grid{gap:4px;height:min(365px,54vh);}
   .sg-cell .sc-icon{font-size:16px;}
   .sg-cell .sc-name{font-size:8px;}
   .sg-cell .sc-lvl{font-size:11px;}
@@ -1312,7 +1312,7 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 
 @media (max-height:640px){
   .machine-head{padding:6px 0 5px;}
-  .skill-grid{height:246px;gap:4px;}
+  .skill-grid{height:310px;gap:4px;}
   .sg-cell{padding:2px;gap:1px;}
   .sg-cell .sc-icon{font-size:15px;}
   .sg-cell .sc-name{font-size:8px;}
