@@ -4272,7 +4272,12 @@ async function doGamble() {
 }
 function showBanner(tier, lootText, opts = {}) {
   const b = $('#result-banner');
-  b.classList.remove('lost', 'jackpot', 'plain', 'doubled', 'risk-lost', 'bonus');
+  b.classList.remove('lost', 'jackpot', 'plain', 'doubled', 'risk-lost', 'bonus',
+    'tier-mini', 'tier-minor', 'tier-major', 'tier-mega');
+  // Give each named jackpot the same color identity as its tier in the jackpot strip.
+  if (['MINI', 'MINOR', 'MAJOR', 'MEGA'].includes(tier.name)) {
+    b.classList.add('tier-' + tier.name.toLowerCase());
+  }
   if (tier.name === 'JACKPOT') b.classList.add('jackpot');
   if (opts.bonus || tier.name === 'BONUS') b.classList.add('bonus');
   const isLoss = tier.name === 'LOSS';
