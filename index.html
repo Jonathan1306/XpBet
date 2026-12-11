@@ -53,11 +53,11 @@
       </button>
     </div>
 
-    <!-- WIN ROW — pinned up top (was below the bet panel, off-screen on mobile) so the
-         payout readout + DOUBLE UP are always on screen. Wins show their GROSS value;
-         a blank shows no number at all. -->
+    <!-- WIN ROW — pinned up top (was below the bet panel, off-screen on mobile). It is
+         now JUST the DOUBLE UP button, full width, so the tappable target is always on
+         screen and never half-cut. The win AMOUNT + "why it paid" readout moved onto
+         the result banner over the reels. -->
     <div id="win-row" class="win-row">
-      <div id="wr-value" class="wr-value none">tap the reels to play</div>
       <button id="btn-gamble" class="gamble-btn hidden">⚡ RISK IT</button>
     </div>
 
@@ -85,6 +85,10 @@
         <!-- Result banner: an OVERLAY on the reels (no longer a reserved block in the bet panel) -->
         <div id="result-banner" class="result-banner">
           <div class="rb-tier" id="rb-tier">MAJOR WIN</div>
+          <!-- The GROSS win amount now lives here (moved off the pinned win-row) -->
+          <div class="rb-win" id="rb-win"></div>
+          <!-- "Why did this pay?" — shows the exact faces that made the combo, e.g. 🃏 + 🍒 = 2× Cherry -->
+          <div class="rb-why" id="rb-why"></div>
           <div class="rb-loot" id="rb-loot">+8 Coal</div>
           <!-- the coin itself, shown on the reels while the DOUBLE UP toss is in the air (tap to land it) -->
           <div id="flip-coin" class="flip-coin hidden">🪙</div>

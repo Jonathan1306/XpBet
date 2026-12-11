@@ -1138,14 +1138,15 @@ function evaluateLine(grid, rows) {
   for (const s of seq) { if (s !== WILD) { base = s; break; } }
   if (base === null) base = WILD;
   const cls = SYMBOL_CLASS[base];
-  if (cls === 'bonus' || cls === 'bless') return { pay: 0, base, run: 0 };
+  if (cls === 'bonus' || cls === 'bless') return { pay: 0, base, run: 0, faces: [] };
   let run = 0;
   for (let i = 0; i < seq.length; i++) { if (seq[i] === base || seq[i] === WILD) run++; else break; }
   const tbl = CONFIG.PAYTABLE[cls] || [0, 0];
   let pay = 0;
   if (cls === 'low') { if (run >= 2) pay = tbl[run - 2]; }
   else { if (run >= 3) pay = tbl[run - 3]; }
-  return { pay, base, run };
+  // faces = the exact run that paid (base + any WILDs) — drives the "why it paid" note.
+  return { pay, base, run, faces: pay > 0 ? seq.slice(0, run) : [] };
 }
 /* Active paylines = the FIRST `count` of PAYLINE_DEFS (index order starts with
    the middle/top/bottom straights). BLESSING TORNADO lights every line. */
@@ -1164,7 +1165,7 @@ function evaluateGrid(grid, count) {
   const winLineIds = [];
   for (const ln of active) {
     const r = evaluateLine(grid, ln.rows);
-    linePays.push({ id: ln.id, base: r.base, run: r.run, pay: r.pay });
+    linePays.push({ id: ln.id, base: r.base, run: r.run, pay: r.pay, faces: r.faces });
     if (r.pay > 0) { total += r.pay; winLineIds.push(ln.id); }
   }
   let scatterCount = 0;
@@ -2526,6 +2527,56 @@ function markWinCells(lineId, dim) {
 }
 function clearWinCells() {
   $$('.reel-strip .sym.win-cell').forEach(el => el.classList.remove('win-cell'));
+  $$('.reel-strip .sym.near').forEach(el => el.classList.remove('near'));
+}
+/* WHY-IT-PAID highlight: instead of glowing the WHOLE line, only the faces that
+   actually made the combo (base + any WILDs) light gold; the remaining faces on
+   the paying lines dim to grey. A player can now SEE why a "joker cherry hat bell"
+   spin paid — the two left faces glow, the rest go grey. Processes every paying
+   line at once so multi-line wins all highlight correctly. */
+function highlightWinCells(linePays) {
+  const paying = new Set(); // "reel,row" keys that are part of a paying run
+  const onLine = new Set(); // "reel,row" keys sitting on a paying line (to dim the rest)
+  for (const lp of (linePays || [])) {
+    if ((lp.pay || 0) <= 0) continue;
+    const line = PAYLINE_DEFS.find(l => l.id === lp.id);
+    if (!line) continue;
+    for (let r = 0; r < 4; r++) onLine.add(r + ',' + line.rows[r]);
+    for (let r = 0; r < lp.run; r++) paying.add(r + ',' + line.rows[r]);
+  }
+  if (paying.size === 0) return; // nothing to highlight
+  $$('.reel-strip .sym.win-cell, .reel-strip .sym.near').forEach(el => el.classList.remove('win-cell', 'near'));
+  for (const key of onLine) {
+    const parts = key.split(',');
+    const r = Number(parts[0]), row = Number(parts[1]);
+    const el = $('#strip-' + r);
+    if (!el || !el.children) continue;
+    const cell = el.children[CONFIG.STRIP_RANDOM_CELLS - 1 + row];
+    if (!cell) continue;
+    if (paying.has(key)) cell.classList.add('win-cell');
+    else cell.classList.add('near');
+  }
+  const m = $('#machine');
+  if (m && m.classList) { m.classList.add('winning'); setTimeout(() => m.classList.remove('winning'), 2800); }
+}
+/* One-line "why did this pay" note, e.g. `🃏 + 🍒 = 2× Cherry`. Built from the
+   exact faces of each paying run. Only lines where a WILD helped (or a short run)
+   are the confusing ones, so we surface those first; pure natural runs are kept
+   too for consistency but the note stays short. */
+function whyNote(linePays) {
+  const pays = (linePays || []).filter(lp => (lp.pay || 0) > 0 && (lp.faces || []).length >= 2);
+  if (pays.length === 0) return '';
+  // Surface WILD-assisted combos first (that's the "wait, that paid?" case).
+  pays.sort((a, b) => {
+    const aw = (a.faces || []).includes(WILD) ? 0 : 1;
+    const bw = (b.faces || []).includes(WILD) ? 0 : 1;
+    return aw - bw;
+  });
+  const parts = pays.slice(0, 3).map(lp => {
+    const faces = (lp.faces || []).map(symIcon).join(' + ');
+    return `${faces} = ${lp.run}× ${symName(lp.base)}`;
+  });
+  return parts.join('   ·   ');
 }
 /* Coin rain — MEGA/JACKPOT and DOUBLE UP wins shower the screen with coins */
 function coinRain(n = 22) {
@@ -3872,9 +3923,10 @@ async function spin() {
     statBump('wins'); statMax('biggestWin', gross);
     if (state.stats) state.stats.totalWinnings = (state.stats.totalWinnings || 0) + gross;
     slots.gamble = { active: !slots.auto && gross >= CONFIG.GAMBLE_MIN_NET && gross <= CONFIG.GAMBLE_MAX_NET, win: gross, streak: 0, flipping: false };
-    showBanner({ name: 'BONUS' }, parts.join('  '), { countUp: true, paid, bonus: true });
+    showBanner({ name: 'BONUS' }, parts.join('  '), { countUp: true, paid, bonus: true, why: whyNote(outcome.linePays) });
     renderGamble();
-    for (const id of winLines) { showWinLine(id); markWinCells(id); }
+    for (const id of winLines) showWinLine(id);
+    highlightWinCells(outcome.linePays);
     $('#machine-msg').textContent = `BONUS ROUND ×${side}! PAID ${fmt(paid)} XP to ${SKILL_META[sk].name}`;
     $('#machine-msg').className = 'machine-msg good';
     floatXP(`+${fmt(paid)} XP`, 'gain');
@@ -3957,7 +4009,8 @@ async function spin() {
     statBump('wins'); statMax('biggestWin', gross + potPay);
     if (state.stats) state.stats.totalWinnings = (state.stats.totalWinnings || 0) + gross + potPay;
     const parts = [];
-    parts.push(`${outcome.name} · WON ${fmt(gross)} XP`);
+    // The "WON <amount> XP" lives in the pinned WIN ROW above; the banner carries
+    // the tier (title) + loot so the win amount isn't printed twice on one spin.
     if (potPay > 0) parts.push('👑 POT +' + fmt(potPay) + ' XP');
     if (lootId) parts.push(`+${lootN} ${ITEMS[lootId].name}`);
     if (winCoins > 0) parts.push(`+${winCoins} 🪙`);
@@ -3968,10 +4021,12 @@ async function spin() {
     // any win, however small it is against your total bet.
     const gActive = !slots.auto && gross >= CONFIG.GAMBLE_MIN_NET && gross <= CONFIG.GAMBLE_MAX_NET;
     slots.gamble = { active: gActive, win: gActive ? gross : 0, streak: 0, flipping: false };
-    showBanner(outcome, parts.join('  '), { countUp: big, paid });
+    showBanner(outcome, parts.join('  '), { countUp: big, paid, why: whyNote(outcome.linePays) });
     renderGamble();
-    for (const id of winLines) { showWinLine(id); markWinCells(id); } // the bright line only ever means "you won"
-    $('#machine-msg').textContent = `${outcome.name}! ${fmt(gross)} XP to ${SKILL_META[sk].name}${potPay ? ' + POT' : ''}`;
+    for (const id of winLines) showWinLine(id); // the bright line only ever means "you won"
+    highlightWinCells(outcome.linePays); // only the paying faces glow; the rest dim
+    const tierWord = outcome.name === 'JACKPOT' ? 'JACKPOT' : outcome.name + ' JACKPOT';
+    $('#machine-msg').textContent = `${tierWord}! ${fmt(gross)} XP to ${SKILL_META[sk].name}${potPay ? ' + POT' : ''}`;
     $('#machine-msg').className = 'machine-msg good';
     floatXP(`+${fmt(paid)} XP`, 'gain');
   }
@@ -4153,13 +4208,14 @@ function renderGamble() {
     btn.classList.add('hidden');
   }
 }
-/* WIN ROW helpers — the pinned readout under the jackpot strip. Wins show their
-   gross value; a lost risk shows a muted line with NO number. */
-function setWinValue(text, cls) {
-  const wv = $('#wr-value');
+/* BANNER WIN readout — the GROSS win amount now lives on the result banner over
+   the reels (the pinned win-row is now JUST the full-width DOUBLE UP button).
+   state: 'win' | 'doubled' | 'lost'. Empty text hides the line. */
+function setBannerWin(text, state) {
+  const wv = $('#rb-win');
   if (!wv) return;
-  wv.className = 'wr-value ' + (cls || '');
-  wv.textContent = text;
+  wv.textContent = text || '';
+  wv.className = 'rb-win' + (text ? ' ' + (state || 'win') : '');
 }
 async function doGamble() {
   if (!canGamble()) return;
@@ -4186,7 +4242,7 @@ async function doGamble() {
     const b = $('#result-banner');
     if (b) { b.classList.remove('lost', 'risk-lost'); b.classList.add('doubled'); }
     $('#rb-tier').textContent = 'RISK IT ×' + Math.pow(2, g.streak) + ' ✓';
-    setWinValue('WON ' + fmt(g.win) + ' XP', 'doubled');
+    setBannerWin('WON ' + fmt(g.win) + ' XP', 'doubled');
     $('#rb-loot').textContent = `banked at ×${Math.pow(2, g.streak)} — risk again to go further`;
     floatXP(`+${fmt(win)} XP`, 'gain');
     // streak cap hit → the win is banked, the button retires
@@ -4203,7 +4259,7 @@ async function doGamble() {
     const b = $('#result-banner');
     if (b) { b.classList.remove('doubled'); b.classList.add('risk-lost'); }
     $('#rb-tier').textContent = 'RISK LOST';
-    setWinValue('the coin fell the wrong way — the win is gone', 'lost');
+    setBannerWin('the coin fell the wrong way — the win is gone', 'lost');
     $('#rb-loot').textContent = 'the winnings are gone — your loot is kept';
     showToast('RISK LOST', 'The coin fell the wrong way. The win is gone — your loot is kept.');
   }
@@ -4214,28 +4270,40 @@ async function doGamble() {
 }
 function showBanner(tier, lootText, opts = {}) {
   const b = $('#result-banner');
-  b.classList.remove('lost', 'jackpot', 'doubled', 'risk-lost', 'bonus');
+  b.classList.remove('lost', 'jackpot', 'plain', 'doubled', 'risk-lost', 'bonus');
   if (tier.name === 'JACKPOT') b.classList.add('jackpot');
   if (opts.bonus || tier.name === 'BONUS') b.classList.add('bonus');
   const isLoss = tier.name === 'LOSS';
   if (isLoss) b.classList.add('lost');
-  // REAL-SLOT readout: the banner names the result. The VALUE lives in the pinned
-  // WIN ROW below the jackpot strip — wins show the GROSS payout, a blank shows
-  // "no win" with NO number. The stake is already off the skill silently; the
-  // player is never shown a net total or a loss amount.
-  $('#rb-tier').textContent = isLoss ? 'NO LUCK' : tier.name + ' WIN';
-  $('#rb-loot').textContent = lootText || '';
-  const wv = $('#wr-value');
-  if (wv) {
-    if (isLoss) {
-      wv.className = 'wr-value none';
-      wv.textContent = 'no win this spin';
-    } else if (opts.paid) {
-      wv.className = 'wr-value win';
-      if (opts.countUp) countUp(wv, opts.paid, 650, 'WON '); // MEGA/JACKPOT tallies up
-      else wv.textContent = 'WON ' + fmt(opts.paid) + ' XP';
-    }
+  // Every win tier is a named JACKPOT (see the "JACKPOTS YOU CAN WIN" strip), so
+  // each one earns the GREEN celebration — MINI is the smallest jackpot, not a
+  // "regular" win. The top tier reads "JACKPOT" alone; the rest read
+  // "MINI / MINOR / MAJOR / MEGA JACKPOT".
+  let label;
+  if (isLoss) label = 'NO LUCK';
+  else if (tier.name === 'BONUS') label = 'BONUS WIN';
+  else if (tier.name === 'JACKPOT') label = 'JACKPOT';
+  else label = tier.name + ' JACKPOT';
+  $('#rb-tier').textContent = label;
+  // GROSS win amount on the banner (moved off the pinned win-row). Losses show
+  // NO number anywhere — the stake already left the skill silently.
+  const rw = $('#rb-win');
+  if (rw) {
+    if (isLoss) { rw.textContent = ''; rw.className = 'rb-win'; }
+    else if (opts.paid) {
+      rw.className = 'rb-win win';
+      if (opts.countUp) countUp(rw, opts.paid, 650, 'WON '); // MEGA/JACKPOT tallies up
+      else rw.textContent = 'WON ' + fmt(opts.paid) + ' XP';
+    } else { rw.textContent = ''; rw.className = 'rb-win'; }
   }
+  // "Why did this pay?" — the exact faces that made the combo (empty on losses).
+  const rwhy = $('#rb-why');
+  if (rwhy) {
+    const why = (!isLoss && opts.why) ? opts.why : '';
+    rwhy.textContent = why;
+    rwhy.classList.toggle('has', !!why);
+  }
+  $('#rb-loot').textContent = lootText || '';
   b.classList.add('show');
 }
 
@@ -4662,7 +4730,10 @@ function renderShop() {
     if (u.id === 'autofast') {
       owned = !!state.autofast;
       const afOn = state.autofastOn !== false;
-      btnDisabled = !owned;
+      // Not owned → the BUY button must be enabled so it can be purchased (clicking
+      // it checks coins and toasts if short). Owned → the toggle path handles it,
+      // so this disabled flag only ever matters pre-purchase: keep it buyable.
+      btnDisabled = false;
       extra = owned ? (afOn ? 'ON · YOURS FOREVER' : 'OFF · YOURS FOREVER') : 'ONE-TIME · PERMANENT';
     } else if (u.id === 'lifetime') {
       owned = !!(state.lifetime && state.lifetime[zo.id]);
