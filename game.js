@@ -3605,12 +3605,27 @@ const JACKPOT_TIERS = [
   { name: 'MEGA',    icon: '💎', cls: 'jk-mega',    unit: Math.max(CONFIG.PAYTABLE.high[1], CONFIG.PAYTABLE.wild[1]) }, // lucky-7 / money-bag 4-of → 480×
   { name: 'JACKPOT', icon: '👑', cls: 'jk-jackpot', unit: CONFIG.PAYTABLE.crown[1] }, // crown 4-of → 720×
 ];
+function jackpotTierSpec(name) {
+  return (JACKPOT_TIERS || []).find(t => t.name === name) || null;
+}
+function jackpotDisplayValue(name, betPerLine) {
+  const tier = jackpotTierSpec(name);
+  if (!tier) return 0;
+  const per = Math.max(0, betPerLine || 0);
+  return Math.round(tier.unit * per * boostedPay(1, tier.name, { noHeat: true }));
+}
+function computeTierGross(outcome, betPerLine) {
+  const baseGross = Math.round(outcome.totalUnits * betPerLine * boostedPay(1, outcome.name));
+  const floorGross = jackpotDisplayValue(outcome.name, betPerLine);
+  return Math.max(baseGross, floorGross);
+}
+
 function renderJackpotStrip() {
   const wrap = $('#heat-meter'); // the same box the old heat meter lived in
   if (!wrap) return;
   const per = slots.betPerLine;
   const items = JACKPOT_TIERS.map(t => {
-    const val = Math.round(t.unit * per * boostedPay(1, t.name, { noHeat: true })); // stable value: best combo in this tier, boosts applied, no heat
+    const val = jackpotDisplayValue(t.name, per); // stable value: best combo in this tier, boosts applied, no heat
     return `<span class="jk ${t.cls}"><span class="jk-ico">${t.icon}</span>` +
            `<span class="jk-name">${t.name}</span><span class="jk-val">${fmt(val)} XP</span></span>`;
   }).join('');
@@ -3877,7 +3892,7 @@ function afkSpinOnce() {
     let potPay = 0;
     // maxed (99) skills never take the pot — their win is the stake payout only
     if (machine.progressive && outcome.name === 'JACKPOT' && !skillIsMaxed(sk)) potPay = payAndResetPot();
-    const gross = Math.round(outcome.totalUnits * betPerLine * boostedPay(1, outcome.name));
+    const gross = computeTierGross(outcome, betPerLine);
     const net = gross - staked;
     afkGrantWin(sk, net, outcome, staked, potPay, false);
   }
@@ -4112,7 +4127,7 @@ async function spin() {
     if (machine.progressive && outcome.name === 'JACKPOT' && !skillIsMaxed(sk)) potPay = payAndResetPot();
     // Real-slot payout: the SUM of every paying line × bet-per-line, boosts applied.
     // It can be MORE or LESS than the total bet — that's the authentic house edge.
-    const gross = Math.round(outcome.totalUnits * betPerLine * boostedPay(1, outcome.name));
+    const gross = computeTierGross(outcome, betPerLine);
     const net = gross - staked;
     // XP Shield: if this spin nets out as a LOSS, the shield cuts the loss in half —
     // the SAME rule a blank uses (see the LOSS branch). Before this, a line that paid
