@@ -55,54 +55,42 @@ input{font-family:inherit;}
   background:linear-gradient(180deg,rgba(21,26,43,.9),rgba(16,19,31,.6));
   z-index:20;
 }
-.brand{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;}
+.brand{display:flex;align-items:center;gap:10px;}
 .brand-mark{
-  width:32px;height:32px;flex:0 0 auto;display:grid;place-items:center;
-  color:#1a1203;font-size:14px;font-weight:900;
+  width:34px;height:34px;display:grid;place-items:center;
+  color:#1a1203;font-size:15px;font-weight:900;
   background:linear-gradient(145deg,var(--gold2),var(--gold) 55%,var(--gold-deep));
   border-radius:9px;
   box-shadow:0 0 14px rgba(245,197,66,.4), inset 0 1px 0 rgba(255,255,255,.5);
 }
-.brand-text{min-width:0;}
 .brand-name{
-  font-family:'Cinzel',serif;font-weight:900;font-size:16px;letter-spacing:.12em;
+  font-family:'Cinzel',serif;font-weight:900;font-size:17px;letter-spacing:.14em;
   background:linear-gradient(180deg,#fff3cf,var(--gold) 70%);
   -webkit-background-clip:text;background-clip:text;color:transparent;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
-.brand-sub{font-size:10px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.top-right{display:flex;gap:6px;align-items:center;flex:0 0 auto;position:relative;z-index:25;}
+.brand-sub{font-size:10.5px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase;margin-top:1px;}
+.top-right{display:flex;gap:8px;align-items:center;}
 .icon-btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  min-width:34px;min-height:32px;
-  padding:6px 9px;border-radius:10px;border:1px solid var(--line);
+  display:flex;align-items:center;gap:6px;
+  padding:7px 10px;border-radius:10px;border:1px solid var(--line);
   background:var(--panel);font-size:11px;color:var(--dim);font-weight:600;
-  transition:all .15s;flex:0 0 auto;cursor:pointer;touch-action:manipulation;
+  transition:all .15s;
 }
 .icon-btn:active{transform:scale(.94);}
 .icon-btn.saving{color:var(--gold);border-color:var(--gold-deep);}
-.icon-save,.icon-sound{width:14px;height:14px;display:inline-block;position:relative;flex:0 0 auto;}
+.icon-save,.icon-sound{width:14px;height:14px;display:inline-block;position:relative;}
 .icon-save::before{content:"";position:absolute;inset:2px;border:2px solid currentColor;border-top:none;border-radius:0 0 4px 4px;}
 .icon-save::after{content:"";position:absolute;left:4px;top:0;right:4px;height:2px;background:currentColor;}
 .icon-sound::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:4px;background:currentColor;border-radius:1px;}
 .icon-sound::after{content:"";position:absolute;left:4px;top:2px;border-right:3px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;}
 .icon-btn.muted .icon-sound{opacity:.3;}
-.icon-haptic{
-  display:inline-flex;align-items:center;justify-content:center;
-  font-size:14px;line-height:1;position:relative;flex:0 0 auto;pointer-events:none;
-}
-#btn-haptic:not(.muted){
-  color:var(--gold2);
-  border-color:rgba(245,197,66,.45);
-}
-#btn-haptic.muted{
-  opacity:.48;
-  filter:grayscale(1);
-}
-#btn-haptic.muted .icon-haptic::after{
-  content:"";position:absolute;left:-2px;right:-2px;top:50%;height:2px;
-  background:var(--red);transform:rotate(-35deg);border-radius:2px;
-}
+/* haptics toggle — a phone glyph with vibration waves; dims when OFF */
+.icon-haptic{width:16px;height:14px;display:inline-block;position:relative;}
+.icon-haptic::before{content:"";position:absolute;left:5px;top:1px;width:6px;height:12px;border:2px solid currentColor;border-radius:2px;}
+.icon-haptic::after{content:"";position:absolute;top:3px;bottom:3px;left:-1px;width:4px;border-left:2px solid currentColor;border-top:2px solid transparent;border-bottom:2px solid transparent;border-radius:50% 0 0 50%;
+  box-shadow:9px 0 0 -0px currentColor;}
+.icon-btn.haptic-off{opacity:.42;}
+.icon-btn.haptic-off .icon-haptic{opacity:.4;}
 .coin-chip{
   display:flex;align-items:center;gap:4px;
   padding:7px 11px;border-radius:10px;
@@ -134,6 +122,39 @@ input{font-family:inherit;}
 .zone-chip-label{font-size:9px;letter-spacing:.12em;color:var(--dim);font-weight:800;}
 .zone-chip-name{font-family:'Cinzel',serif;font-size:15px;font-weight:700;color:var(--gold2);}
 .zone-chip-val{font-size:14px;font-weight:800;color:var(--text);}
+/* the MAX BET chip is a button (one tap = bet goes to max) */
+button.zone-chip{border:none;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent;}
+button.zone-chip:active{transform:scale(.97);}
+
+/* ZONE PICKER — the “YOU ARE IN” chip opens a list of ALL zones (locked ones visible, not enterable) */
+.zone-picker{flex:1;position:relative;min-width:0;}
+#zone-picker-btn{width:100%;text-align:left;}
+.zc-caret{font-size:8px;opacity:.7;}
+.zone-menu{
+  position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:80;
+  background:linear-gradient(180deg,#1b2138 0%, #141930 100%);
+  border:1px solid rgba(245,197,66,.4);border-radius:12px;
+  box-shadow:0 16px 44px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.06);
+  padding:6px;display:flex;flex-direction:column;gap:4px;
+  animation:zmIn .14s ease-out;
+}
+@keyframes zmIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:translateY(0);}}
+.zone-menu[hidden]{display:none;} /* author display:flex would otherwise win over the hidden attribute */
+.zm-row{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  background:rgba(255,255,255,.03);border:1px solid transparent;border-radius:9px;
+  padding:8px 10px;cursor:pointer;font:inherit;color:var(--text);
+  -webkit-tap-highlight-color:transparent;
+}
+.zm-row:active{transform:scale(.98);}
+.zm-row.current{border-color:rgba(245,197,66,.55);background:linear-gradient(135deg,rgba(245,197,66,.16),rgba(245,197,66,.04));}
+.zm-row.locked{opacity:.4;cursor:not-allowed;}
+.zm-row.locked:active{transform:none;}
+.zm-emoji{font-size:20px;line-height:1;}
+.zm-body{display:flex;flex-direction:column;gap:1px;min-width:0;}
+.zm-name{font-family:'Cinzel',serif;font-weight:700;font-size:14px;color:var(--gold2);white-space:nowrap;}
+.zm-meta{font-size:10.5px;color:var(--dim);letter-spacing:.02em;}
+.zm-life{font-style:normal;color:#8be9fd;font-size:10px;font-weight:800;letter-spacing:.08em;}
 
 /* ================= SLOT MACHINE ================= */
 .machine{
@@ -142,7 +163,7 @@ input{font-family:inherit;}
   border:1px solid var(--line2);
   box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
 }
-.machine-head{display:flex;justify-content:center;gap:14px;padding:10px 0 8px;}
+.machine-head{display:flex;justify-content:center;gap:14px;padding:10px 0 8px;position:relative;transition:padding .3s ease;}
 .lamp{
   width:9px;height:9px;border-radius:50%;
   background:radial-gradient(circle at 35% 30%, #fff8dc, var(--gold) 60%, var(--gold-deep));
@@ -153,6 +174,28 @@ input{font-family:inherit;}
 @keyframes lampPulse{0%,100%{opacity:.5;transform:scale(.9);}50%{opacity:1;transform:scale(1.05);}}
 .machine.spinning .lamp{animation-duration:.5s;}
 .machine.jackpot .lamp{animation-duration:.25s;background:radial-gradient(circle at 35% 30%,#fff,var(--green) 60%,#0a7a44);box-shadow:0 0 10px rgba(61,220,132,.9);}
+/* STAR BLESSING TIMER — live countdown pill at the top-right of the slot window,
+   by the lamps. Blue/teal to match the ✨ blessing FX. JS toggles .hidden and
+   .has-buff on the head; while active the lamps shift left to clear the pill. */
+.buff-timer{
+  position:absolute;top:50%;right:2px;transform:translateY(-50%);
+  display:flex;align-items:center;gap:5px;
+  padding:3px 9px;border-radius:20px;white-space:nowrap;pointer-events:none;
+  background:linear-gradient(160deg,rgba(124,182,255,.20),rgba(124,182,255,.07));
+  border:1px solid rgba(124,182,255,.55);
+  box-shadow:0 0 12px rgba(124,182,255,.42),inset 0 1px 0 rgba(255,255,255,.10);
+  animation:buffIn .28s ease-out;
+}
+.buff-timer .bt-ico{font-size:12px;line-height:1;filter:drop-shadow(0 0 4px rgba(124,182,255,.85));}
+.buff-timer .bt-name{font-size:9.5px;font-weight:900;letter-spacing:.03em;color:#bfe0ff;max-width:60px;overflow:hidden;text-overflow:ellipsis;}
+.buff-timer .bt-clock{font-size:11px;font-weight:900;color:#eaf5ff;font-variant-numeric:tabular-nums;text-shadow:0 0 6px rgba(124,182,255,.65);}
+@keyframes buffIn{from{opacity:0;transform:translateY(-50%) scale(.82);}to{opacity:1;transform:translateY(-50%) scale(1);}}
+/* reserve room on the right so the centered lamps clear the timer pill */
+.machine-head.has-buff{padding-right:158px;}
+@media (max-height:640px){
+  .machine-head.has-buff{padding-right:140px;}
+  .buff-timer .bt-name{max-width:50px;}
+}
 
 .reel-frame{
   position:relative;margin:0 12px;border-radius:12px;overflow:hidden;
@@ -186,18 +229,29 @@ input{font-family:inherit;}
 .spin-shadow.top{top:0;background:linear-gradient(180deg,rgba(12,15,26,.85),transparent);}
 .spin-shadow.bottom{bottom:0;background:linear-gradient(0deg,rgba(12,15,26,.85),transparent);}
 
-/* payline overlay (drawn by game.js; all active lines pay left-to-right) */
+/* payline overlay (drawn by game.js; 16-line table, active count scales with the bet bar) */
 .paylines-svg{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;}
 .pline{fill:none;stroke-width:2.5;stroke-linecap:round;transition:stroke .25s,opacity .25s;}
 .pline.off{stroke:rgba(139,147,176,.25);}
 .pline.on{stroke:rgba(245,197,66,.8);}
 .pline.hi{stroke:var(--gold2);stroke-width:3.2;}
+/* Payline overlay is hidden by default (clean reels). It reveals only while the
+   player is sizing a bet (LINES / PER LINE / MAX BET) and, after a spin, only the
+   bright win highlight remains. Toggled via the .show-paylines class on #machine. */
+#machine:not(.show-paylines) .pline{opacity:0;}
 .win-line{
   fill:none;stroke:var(--gold2);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;
   filter:drop-shadow(0 0 8px rgba(245,197,66,.95)) drop-shadow(0 0 2px rgba(255,255,255,.8));
   animation:winPulse .85s ease-in-out infinite;
 }
 @keyframes winPulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+/* NEAR-MISS line: a paying line that paid LESS than the total bet. Grey + static so
+   it reads "so close", never "win". */
+.win-line.dim{
+  stroke:rgba(150,158,188,.72);stroke-width:3.5;
+  filter:drop-shadow(0 0 3px rgba(120,130,165,.5));
+  animation:none;opacity:.9;
+}
 .machine-msg{
   text-align:center;font-size:11.5px;color:var(--dim);padding:9px 16px 0;font-weight:600;letter-spacing:.02em;
   min-height:26px;
@@ -274,8 +328,7 @@ input{font-family:inherit;}
 }
 .result-banner.show{opacity:1;visibility:visible;}
 .result-banner.show .rb-tier{animation:bannerIn .35s cubic-bezier(.2,1.4,.4,1);}
-.result-banner.show .rb-pay{animation:bannerIn .35s cubic-bezier(.2,1.4,.4,1) .04s backwards;}
-.result-banner.show .rb-loot{animation:bannerIn .35s cubic-bezier(.2,1.4,.4,1) .08s backwards;}
+.result-banner.show .rb-loot{animation:bannerIn .35s cubic-bezier(.2,1.4,.4,1) .06s backwards;}
 .result-banner.lost{
   background:linear-gradient(135deg,rgba(255,93,108,.08),rgba(255,93,108,.015));
   border-color:rgba(255,93,108,.4);
@@ -288,13 +341,7 @@ input{font-family:inherit;}
   text-shadow:0 0 12px rgba(245,197,66,.55), 0 1px 2px rgba(0,0,0,.95), 0 2px 12px rgba(0,0,0,.8);}
 .result-banner.lost .rb-tier{color:#ff8a97;
   text-shadow:0 0 12px rgba(255,93,108,.55), 0 1px 2px rgba(0,0,0,.95), 0 2px 12px rgba(0,0,0,.8);}
-.rb-pay{font-size:25px;font-weight:900;margin-top:2px;letter-spacing:.01em;
-  text-shadow:0 1px 2px rgba(0,0,0,.95), 0 2px 12px rgba(0,0,0,.8);}
-.rb-pay.plus{color:#eafff3;
-  text-shadow:0 0 14px rgba(61,220,132,.85), 0 1px 2px rgba(0,0,0,.95), 0 2px 12px rgba(0,0,0,.8);}
-.rb-pay.minus{color:#ffe3e7;
-  text-shadow:0 0 14px rgba(255,93,108,.85), 0 1px 2px rgba(0,0,0,.95), 0 2px 12px rgba(0,0,0,.8);}
-.rb-loot{font-size:12.5px;color:#d5dbf0;margin-top:3px;font-weight:700;
+.rb-loot{font-size:12.5px;color:#d5dbf0;margin-top:5px;font-weight:700;
   text-shadow:0 1px 2px rgba(0,0,0,.95), 0 2px 8px rgba(0,0,0,.8);}
 .result-banner.jackpot{
   background:linear-gradient(135deg,rgba(245,197,66,.16),rgba(61,220,132,.04));
@@ -311,23 +358,28 @@ input{font-family:inherit;}
 .payline-readout{font-size:9px;font-weight:800;letter-spacing:.1em;color:var(--gold2);opacity:.85;}
 .bet-mult-label,.bet-amount-label{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:var(--dim);}
 .bet-amount-label{color:var(--gold2);font-size:11px;}
-.mult-row{display:flex;gap:6px;flex-wrap:wrap;}
-.mult{
-  flex:1;min-width:46px;padding:9px 2px;border-radius:9px;text-align:center;
+.slider-label{font-size:9px;font-weight:800;letter-spacing:.14em;color:var(--dim);margin-top:2px;}
+/* REAL-SLOT bet dials: .dial-row = a labelled button group (LINES / PER LINE).
+   The buttons share the classic .mult look — selected = lit gold, locked = dimmed. */
+.dial-row{display:flex;align-items:center;gap:10px;}
+.dial-label{flex:0 0 58px;font-size:9px;font-weight:800;letter-spacing:.14em;color:var(--dim);}
+.opt-row,.mult-row{display:flex;gap:6px;flex-wrap:wrap;flex:1;}
+.mult,.line-opt,.denom-opt{
+  flex:1;min-width:42px;padding:9px 2px;border-radius:9px;text-align:center;
   font-size:12.5px;font-weight:800;
   background:var(--panel2);border:1.5px solid var(--line);color:var(--text);
   transition:all .15s;
 }
-.mult:active{transform:scale(.93);}
-.mult.selected{
+.mult:active,.line-opt:active,.denom-opt:active{transform:scale(.93);}
+.mult.selected,.line-opt.selected,.denom-opt.selected{
   background:linear-gradient(160deg,rgba(245,197,66,.22),rgba(245,197,66,.08));
   border-color:var(--gold);color:var(--gold2);
   box-shadow:0 0 12px rgba(245,197,66,.3);
 }
-.mult.locked{
+.mult.locked,.line-opt.locked,.denom-opt.locked{
   opacity:.32;filter:grayscale(.9);cursor:not-allowed;position:relative;
 }
-.mult.locked::after{content:"🔒";font-size:9px;position:absolute;top:1px;right:3px;}
+.mult.locked::after,.line-opt.locked::after,.denom-opt.locked::after{content:"🔒";font-size:9px;position:absolute;top:1px;right:3px;}
 .slider-row{display:flex;align-items:center;gap:10px;}
 #bet-slider{
   flex:1;-webkit-appearance:none;appearance:none;height:8px;border-radius:4px;
@@ -381,7 +433,8 @@ input{font-family:inherit;}
   filter:grayscale(.8) brightness(.7);cursor:not-allowed;transform:none;
   box-shadow:0 5px 0 #333, inset 0 1px 0 rgba(255,255,255,.2);
 }
-.odds-note{text-align:center;font-size:9.5px;color:var(--dim2);font-weight:600;letter-spacing:.04em;margin-top:1px;}
+.odds-note{text-align:center;font-size:9.5px;line-height:1.5;color:var(--dim2);font-weight:600;letter-spacing:.04em;margin-top:1px;}
+.odds-note b{color:#e7c56b;font-weight:800;}
 
 /* ================= TRAIN TAB ================= */
 .train-head{padding:2px 2px 0;}
@@ -493,12 +546,19 @@ input{font-family:inherit;}
 }
 .pv-jackpot .pv-name{color:var(--gold2);}
 .pv-jackpot .pv-net{color:var(--gold2);font-size:10.5px;}
+.pv-bonus{
+  border-color:var(--gold);
+  background:linear-gradient(135deg,rgba(245,197,66,.24),var(--panel2));
+  box-shadow:0 0 14px rgba(245,197,66,.28);
+}
+.pv-bonus .pv-name{color:var(--gold2);}
+.pv-bonus .pv-net{color:var(--gold2);font-size:10.5px;}
 
 .action-area{
   display:flex;flex-direction:column;align-items:center;gap:10px;
   padding:8px 0 2px;
 }
-#action-wrap{position:relative;width:200px;height:200px;}
+#action-wrap{position:relative;width:200px;height:200px;-webkit-tap-highlight-color:transparent;}
 #ring{position:absolute;inset:0;transform:rotate(90deg); /* start at 6 o'clock, fill 6→9→12→3→6 */}
 .ring-bg{fill:none;stroke:var(--panel2);stroke-width:10;}
 .ring-fg{
@@ -520,8 +580,11 @@ input{font-family:inherit;}
   box-shadow:0 8px 26px rgba(0,0,0,.6), inset 0 2px 6px rgba(255,255,255,.06);
   transition:transform .06s;
   touch-action:manipulation;
+  /* Phase C: no rectangular focus ring / tap highlight around the round button */
+  outline:none;-webkit-tap-highlight-color:transparent;
 }
-.action-btn:active,.action-btn.pulsing{transform:scale(.955);}
+.action-btn:focus,.action-btn:focus-visible{outline:none;}
+.action-btn:active,.action-btn.pulsing{transform:scale(.955);box-shadow:0 4px 18px rgba(0,0,0,.6), 0 0 22px rgba(245,197,66,.35), inset 0 2px 6px rgba(255,255,255,.06);}
 .action-btn.no-skill{filter:grayscale(.7) brightness(.7);}
 .ab-icon{font-size:34px;line-height:1;}
 .ab-name{font-size:13px;font-weight:800;letter-spacing:.05em;}
@@ -581,6 +644,14 @@ input{font-family:inherit;}
 .zones-head{padding:2px;}
 .zones-title{font-family:'Cinzel',serif;font-size:18px;font-weight:900;letter-spacing:.16em;color:var(--gold2);}
 .zones-sub{font-size:11px;color:var(--dim);margin-top:5px;font-weight:600;line-height:1.5;}
+.zones-personal{
+  margin-top:9px;padding:9px 12px;border-radius:11px;
+  font-size:11px;font-weight:700;color:#e9d6a0;line-height:1.5;
+  background:linear-gradient(120deg,rgba(245,197,66,.14),rgba(245,197,66,.04));
+  border:1px solid rgba(245,197,66,.4);
+}
+.zones-personal b{color:#fff;font-weight:800;}
+#zone-personal-max{color:var(--gold2);font-weight:900;}
 .zone-list{display:flex;flex-direction:column;gap:10px;}
 .zone-card{
   border-radius:14px;padding:13px 14px;
@@ -665,8 +736,71 @@ input{font-family:inherit;}
 .ir-btn.smith{background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.45);color:var(--violet);}
 .inv-empty{padding:18px 6px;text-align:center;color:var(--dim2);font-size:12px;font-weight:600;line-height:1.6;}
 
+/* ================= RECIPE CHAINS dropdown (Pack tab) =================
+   Answers "what do MY materials lead to?" — one row per chain the player
+   holds something on, rendered raw → … → final with held stages lit up. */
+.inv-chains{display:flex;flex-direction:column;gap:8px;}
+.chains-btn{
+  width:100%;display:flex;align-items:center;gap:8px;justify-content:flex-start;
+  padding:13px 14px;border-radius:12px;
+  font-family:'Cinzel',serif;font-size:13px;font-weight:800;letter-spacing:.08em;
+  color:var(--gold2);background:var(--panel);border:1.5px solid var(--line2);
+  transition:all .15s;-webkit-tap-highlight-color:transparent;outline:none;
+}
+.chains-btn:active{transform:scale(.99);background:rgba(245,197,66,.08);}
+.chains-btn[aria-expanded="true"]{border-color:rgba(245,197,66,.5);box-shadow:0 0 16px rgba(245,197,66,.16);}
+.chains-count{color:var(--green);font-family:'Inter',sans-serif;font-size:11px;font-weight:800;}
+.chains-caret{margin-left:auto;color:var(--dim);transition:transform .22s;}
+.chains-btn[aria-expanded="true"] .chains-caret{transform:rotate(180deg);color:var(--gold2);}
+.chains-list{display:flex;flex-direction:column;gap:8px;}
+.chains-list.hidden{display:none;}
+.chains-empty{
+  padding:14px 12px;border-radius:12px;font-size:11px;color:var(--dim);
+  background:var(--panel);border:1px dashed var(--line2);line-height:1.6;
+}
+.chain-row{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+  padding:11px 11px 10px;border-radius:12px;
+  background:var(--panel);border:1px solid var(--line);
+}
+.chain-stage{
+  display:flex;flex-direction:column;gap:2px;
+  padding:6px 9px;border-radius:10px;min-width:0;
+  background:rgba(255,255,255,.02);border:1px solid var(--line);opacity:.55;
+}
+.chain-stage.held{opacity:1;background:rgba(245,197,66,.07);border-color:rgba(245,197,66,.42);}
+.chain-stage.is-final{background:rgba(61,220,132,.08);border-color:rgba(61,220,132,.55);box-shadow:0 0 10px rgba(61,220,132,.15);}
+.cs-top{font-size:12px;font-weight:800;display:flex;align-items:center;gap:4px;white-space:nowrap;}
+.cs-n{color:var(--gold2);font-weight:900;}
+.cs-skill{font-size:8.5px;font-weight:800;letter-spacing:.06em;color:var(--dim);text-transform:uppercase;white-space:nowrap;}
+.chain-arrow{font-size:15px;font-weight:900;color:var(--gold);opacity:.7;line-height:1;}
+.chain-sub{font-size:11px;opacity:.85;}
+.chain-eat{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto;width:100%;padding-top:8px;border-top:1px solid var(--line);}
+.chain-eat .ir-btn{font-size:10px;padding:7px 10px;}
+.chain-refund{font-size:10px;font-weight:800;color:var(--green);}
+.chain-locked{margin-left:auto;font-size:10px;font-weight:700;color:var(--dim2);letter-spacing:.03em;}
+
 /* ================= SHOP TAB ================= */
 .shop-list{display:flex;flex-direction:column;gap:10px;}
+/* --- Collapsible shop categories (group header + body) --- */
+.shop-group{display:flex;flex-direction:column;gap:9px;}
+.shop-group-head{
+  display:flex;align-items:center;gap:9px;width:100%;
+  padding:11px 13px;border-radius:13px;
+  background:linear-gradient(135deg,rgba(245,197,66,.10),rgba(245,197,66,.02));
+  border:1.5px solid rgba(245,197,66,.32);cursor:pointer;text-align:left;
+  -webkit-tap-highlight-color:transparent;transition:border-color .18s,box-shadow .18s,background .18s;
+}
+.shop-group-head:active{transform:scale(.995);}
+.shop-group-head .sg-caret{font-size:12px;color:var(--gold2);transition:transform .22s;flex:0 0 auto;line-height:1;}
+.shop-group-head.collapsed .sg-caret{transform:rotate(-90deg);}
+.shop-group-head .sg-icon{font-size:19px;flex:0 0 auto;filter:drop-shadow(0 0 5px rgba(245,197,66,.28));}
+.shop-group-head .sg-title{font-family:'Cinzel',serif;font-size:14px;font-weight:900;letter-spacing:.07em;color:var(--text);flex:1;}
+.shop-group-head .sg-summary{font-size:10px;font-weight:800;letter-spacing:.04em;color:var(--green);white-space:nowrap;}
+.shop-group-head .sg-hint{font-size:9px;font-weight:800;letter-spacing:.14em;color:var(--dim2);white-space:nowrap;border:1px solid var(--line);background:var(--bg2);padding:3px 8px;border-radius:7px;}
+.shop-group-head.collapsed{background:linear-gradient(135deg,rgba(255,255,255,.05),rgba(255,255,255,.01));border-color:var(--line);}
+.shop-group-head.collapsed .sg-icon{filter:none;opacity:.8;}
+.shop-group-body{display:flex;flex-direction:column;gap:10px;padding:1px 2px 2px;}
 .boost-card{
   border-radius:14px;padding:12px 14px;
   background:var(--panel);border:1.5px solid var(--line);
@@ -692,6 +826,20 @@ input{font-family:inherit;}
   background:linear-gradient(135deg,rgba(94,129,246,.10),rgba(94,129,246,.02));
 }
 .boost-card.maxed .bc-buy{background:rgba(245,197,66,.18);border-color:var(--gold);color:var(--gold);opacity:.8;}
+/* AUTO FAST toggle — green = fast-snap ON, slate = full reels (OFF). Higher
+   specificity than the generic .boost-card.maxed .bc-buy dim so the state reads. */
+.boost-card.maxed .bc-buy.af-on{
+  color:#0a1a10;
+  background:linear-gradient(180deg,#9ff0c0 0%,#3ddc84 45%,#1f9d54 100%);
+  box-shadow:0 3px 0 #0f5a30, 0 6px 16px rgba(61,220,132,.45), inset 0 1px 0 rgba(255,255,255,.55);
+  opacity:1;
+}
+.boost-card.maxed .bc-buy.af-off{
+  color:#eef1ff;
+  background:linear-gradient(180deg,#465073 0%,#333c58 45%,#232a3e 100%);
+  box-shadow:0 3px 0 #12161f, 0 6px 14px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.25);
+  opacity:1;
+}
 .bc-buy-row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .bc-buy{
   flex:1;max-width:210px;padding:11px 12px;border-radius:11px;text-align:center;
@@ -725,10 +873,30 @@ input{font-family:inherit;}
   background:linear-gradient(160deg,var(--panel2),var(--panel));
   border:1px solid var(--line2);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
-  transition:all .18s ease;position:relative;
+  transition:all .18s ease;position:relative;overflow:hidden;
 }
+/* selected-skill XP progress — a shaded fill behind the bar text, driven by
+   renderGridHeader() (width = the selected skill's progress toward its next level) */
+.sg-progress{
+  position:absolute;inset:0;z-index:0;
+  border-radius:inherit;overflow:hidden;pointer-events:none;
+}
+.sg-progress-fill{
+  position:absolute;top:0;bottom:0;left:0;width:0%;
+  background:linear-gradient(90deg,rgba(245,197,66,.30),rgba(245,197,66,.12));
+  border-right:1px solid rgba(245,197,66,.55);
+  box-shadow:inset 0 0 14px rgba(245,197,66,.20);
+  transition:width .45s cubic-bezier(.22,1,.36,1);
+}
+/* keep the bar's text above the progress fill — target ONLY the text spans so
+   the .sg-progress container keeps its position:absolute (higher-specificity fix) */
+.sg-toggle > .sg-t-label,
+.sg-toggle > .sg-t-sel,
+.sg-toggle > .sg-t-total,
+.sg-toggle > .sg-t-arrow{position:relative;z-index:1;}
 .sg-toggle:active{transform:scale(.985);}
 #app.grid-collapsed .sg-toggle{border-color:rgba(245,197,66,.4);box-shadow:0 0 0 1px rgba(245,197,66,.12),0 0 16px rgba(245,197,66,.10),inset 0 1px 0 rgba(255,255,255,.05);}
+#app.grid-collapsed .sg-progress-fill{background:linear-gradient(90deg,rgba(245,197,66,.42),rgba(245,197,66,.16));border-right-color:rgba(245,197,66,.75);box-shadow:inset 0 0 16px rgba(245,197,66,.28);}
 .sg-t-label{
   font-size:10px;font-weight:900;letter-spacing:.2em;color:var(--dim);
   flex:0 0 auto;
@@ -902,23 +1070,33 @@ input{font-family:inherit;}
 /* Attract mode — the machine showing off while you idle */
 .machine-msg.demo-msg{color:var(--gold2);font-weight:800;letter-spacing:.06em;animation:tapPulse 1.6s ease-in-out infinite;}
 
-/* RECENT — one-line momentum feed under the heat meter */
-.recent-line{
-  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
-  padding:7px 14px;min-height:32px;
-  border-top:1px solid rgba(255,255,255,.05);
-  border-bottom:1px solid rgba(255,255,255,.05);
-  background:rgba(255,255,255,.02);
+/* WIN ROW — the pinned payout readout + DOUBLE UP. Sits at the TOP of the Slots
+   tab (above the reels) so it's always on screen on mobile — the double-up button
+   used to sit below the bet panel, off-screen. Wins glow green/gold with their
+   GROSS value; a blank or a lost risk shows a muted line with NO number — like a
+   real slot, losses are never counted out to you. */
+.win-row{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 12px;min-height:46px;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
 }
-.rc-label{font-size:8.5px;font-weight:900;letter-spacing:.18em;color:var(--dim);}
-.rc-chip{
-  font-size:10.5px;font-weight:800;padding:2.5px 8px;border-radius:999px;
-  border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);
-  white-space:nowrap;
+.wr-value{
+  flex:1 1 auto;min-width:0;
+  font-family:'Cinzel',serif;font-weight:900;font-size:16px;letter-spacing:.05em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:var(--dim);transition:color .2s;
 }
-.rc-chip.win{color:var(--green);border-color:rgba(61,220,132,.35);background:rgba(61,220,132,.08);}
-.rc-chip.loss{color:var(--red);border-color:rgba(255,92,92,.3);background:rgba(255,92,92,.06);}
-.rc-empty{font-size:10px;color:var(--dim);font-weight:600;}
+.wr-value.win{color:#eafff3;
+  text-shadow:0 0 12px rgba(61,220,132,.85), 0 1px 2px rgba(0,0,0,.9), 0 2px 10px rgba(0,0,0,.7);}
+.wr-value.doubled{color:var(--gold2);
+  text-shadow:0 0 12px rgba(245,197,66,.85), 0 1px 2px rgba(0,0,0,.9), 0 2px 10px rgba(0,0,0,.7);}
+.wr-value.lost{color:#c9d0e4;font-size:13px;
+  text-shadow:0 1px 2px rgba(0,0,0,.9);}
+.wr-value.none{color:var(--dim);font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;}
+.win-row .gamble-btn{
+  flex:0 0 auto;width:auto;margin-top:0;padding:10px 14px;
+  font-size:12.5px;white-space:nowrap;
+}
 .machine.shake{animation:shake .45s;}
 @keyframes shake{
   0%,100%{transform:translateX(0);}
@@ -939,6 +1117,92 @@ input{font-family:inherit;}
   0%{opacity:0;transform:translateY(8px) scale(.8);}
   20%{opacity:1;transform:translateY(0) scale(1.05);}
   100%{opacity:0;transform:translateY(-46px) scale(1);}
+}
+/* Train-tab fly-away reward — bigger and punchier than the slot float */
+.float-train{
+  font-size:22px;
+  animation-name:floatUpTrain;
+  animation-duration:1.3s;
+}
+@keyframes floatUpTrain{
+  0%{opacity:0;transform:translate(-50%,10px) scale(.7);}
+  18%{opacity:1;transform:translate(-50%,-4px) scale(1.18);}
+  100%{opacity:0;transform:translate(-50%,-58px) scale(1);}
+}
+.float-train-coin{
+  font-size:14px;
+  font-weight:800;
+  color:#ffd97a;
+  animation:floatUpTrain 1.4s ease-out forwards;
+}
+
+/* ---- COLLECTED PETS (Pack tab) — one cell per skill, owned = green glow ---- */
+.inv-pets{margin-top:20px;border-top:1px solid var(--line);padding-top:15px;}
+.inv-pets-head{display:flex;flex-direction:column;gap:3px;margin-bottom:11px;}
+.inv-pets-title{font-weight:900;letter-spacing:.06em;font-size:13px;}
+.inv-pets-sub{font-size:10.5px;color:var(--dim2);font-weight:600;}
+.pet-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.pet-cell{
+  border:1px solid var(--line);border-radius:11px;padding:10px 5px 8px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;
+  background:rgba(255,255,255,.02);transition:transform .15s ease, box-shadow .2s ease;
+}
+.pet-cell .pet-ico{font-size:25px;line-height:1;}
+.pet-cell .pet-name{font-size:9.5px;font-weight:800;line-height:1.15;min-height:25px;display:flex;align-items:center;justify-content:center;}
+.pet-cell .pet-tag{font-size:7.5px;font-weight:800;letter-spacing:.03em;padding:2px 6px;border-radius:6px;
+  background:rgba(139,147,176,.16);color:var(--dim);max-width:100%;line-height:1.35;word-break:break-word;}
+.pet-cell.owned{border-color:rgba(61,220,132,.5);background:linear-gradient(160deg,rgba(61,220,132,.15),rgba(245,197,66,.06));box-shadow:0 0 12px rgba(61,220,132,.16);}
+.pet-cell.owned .pet-tag{background:rgba(61,220,132,.22);color:#7dffb0;}
+.pet-cell.locked{opacity:.85;}
+.pet-cell.locked .pet-ico{filter:grayscale(1) brightness(.5);opacity:.6;}
+.pet-cell.locked .pet-name{color:var(--dim);}
+.pet-cell.just-found{animation:petPop 1s cubic-bezier(.2,1.4,.4,1);}
+@keyframes petPop{
+  0%{transform:scale(.5);box-shadow:0 0 0 rgba(61,220,132,0);}
+  45%{transform:scale(1.25);box-shadow:0 0 30px rgba(61,220,132,.95);}
+  100%{transform:scale(1);box-shadow:0 0 14px rgba(61,220,132,.4);}
+}
+
+/* --- MASTERED CAPES board (gold twin of the pet board) ---
+   Owned capes glow gold (mastery is the game's gold moment); locked ones are
+   dimmed and show the goal (Lv 99). Mirrors .pet-grid/.pet-cell. */
+.cape-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.cape-cell{
+  border:1px solid var(--line);border-radius:11px;padding:10px 5px 8px;
+  display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;
+  background:rgba(255,255,255,.02);transition:transform .15s ease, box-shadow .2s ease;
+}
+.cape-cell .cape-ico{font-size:25px;line-height:1;}
+.cape-cell .cape-name{font-size:9.5px;font-weight:800;line-height:1.15;min-height:25px;display:flex;align-items:center;justify-content:center;}
+.cape-cell .cape-tag{font-size:7.5px;font-weight:800;letter-spacing:.03em;padding:2px 6px;border-radius:6px;
+  background:rgba(139,147,176,.16);color:var(--dim);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cape-cell.owned{border-color:rgba(245,197,66,.6);background:linear-gradient(160deg,rgba(245,197,66,.16),rgba(255,233,168,.05));box-shadow:0 0 12px rgba(245,197,66,.22);}
+.cape-cell.owned .cape-ico{filter:drop-shadow(0 0 6px rgba(245,197,66,.7));}
+.cape-cell.owned .cape-tag{background:rgba(245,197,66,.24);color:var(--gold2);}
+.cape-cell.locked{opacity:.85;}
+.cape-cell.locked .cape-ico{filter:grayscale(1) brightness(.5);opacity:.55;}
+.cape-cell.locked .cape-name{color:var(--dim);}
+
+/* XP popover: MASTERED flag — a gold pill when the skill is maxed + caped */
+.xp-mastered{
+  margin-top:9px;padding:7px 10px;border-radius:9px;text-align:center;
+  font-weight:900;font-size:10.5px;letter-spacing:.05em;color:#1a1203;
+  background:linear-gradient(92deg,var(--gold2),var(--gold) 55%,var(--gold-deep));
+  box-shadow:0 2px 10px rgba(0,0,0,.4), 0 0 14px rgba(245,197,66,.4);
+}
+.xp-pop.mastered{
+  border-color:var(--gold);
+  box-shadow:0 -8px 40px rgba(0,0,0,.7), 0 0 30px rgba(245,197,66,.45);
+}
+/* Skill grid: a mastered skill keeps a small cape badge in its corner */
+.sg-cell.mastered{
+  border-color:rgba(245,197,66,.55);
+  background:linear-gradient(160deg,rgba(245,197,66,.13),rgba(245,197,66,.03));
+}
+.sg-cell.mastered .sc-name{color:var(--gold2);}
+.sg-cape{
+  position:absolute;top:1px;right:3px;font-size:10px;line-height:1;
+  filter:drop-shadow(0 0 3px rgba(245,197,66,.8));
 }
 
 @media (max-height:640px){
@@ -1011,6 +1275,35 @@ input{font-family:inherit;}
 }
 .heat-meter.maxed{border-color:#ff9f43;box-shadow:0 0 14px rgba(255,159,67,.25);}
 .heat-meter.maxed .heat-label{color:#ffcf9e;}
+
+/* ================= JACKPOT STRIP (lives in the old heat-meter box) =================
+   Five tiers, each with its own icon + the value it pays right now at the current
+   bet-per-line. Colors mirror the old pv-* ramp (green→blue→violet→orange→gold). */
+#pay-preview{display:none;} /* the per-line pays strip is no longer drawn */
+.jk-head{font-size:8.5px;font-weight:800;letter-spacing:.12em;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jk-row{display:flex;gap:5px;}
+.jk{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;
+  padding:5px 2px 4px;border-radius:9px;background:var(--panel2);border:1px solid var(--line);
+}
+.jk-ico{font-size:17px;line-height:1.05;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));}
+.jk-name{font-size:7px;font-weight:900;letter-spacing:.1em;color:var(--dim);white-space:nowrap;}
+.jk-val{font-size:9px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.jk-mini .jk-name{color:var(--green);}
+.jk-minor .jk-name{color:var(--blue);}
+.jk-major .jk-name{color:var(--violet);}
+.jk-mega{border-color:rgba(255,159,67,.6);}
+.jk-mega .jk-name{color:#ff9f43;}
+.jk-mega .jk-val{color:#ffcf9e;}
+.jk-jackpot{
+  border-color:var(--gold);
+  background:linear-gradient(135deg,rgba(245,197,66,.20),var(--panel2));
+  animation:jkPulse 1.8s ease-in-out infinite;
+}
+.jk-jackpot .jk-ico{font-size:19px;}
+.jk-jackpot .jk-name{color:var(--gold2);}
+.jk-jackpot .jk-val{color:var(--gold2);font-size:10px;}
+@keyframes jkPulse{0%,100%{box-shadow:0 0 8px rgba(245,197,66,.16);}50%{box-shadow:0 0 16px rgba(245,197,66,.42);}}
 
 /* ================= AFK BADGE (train tab) ================= */
 .afk-badge{
@@ -1110,6 +1403,10 @@ input{font-family:inherit;}
 }
 .help-machine.active{border-color:var(--accent);box-shadow:0 0 16px rgba(245,197,66,.12);}
 .hm-head{display:flex;align-items:center;gap:7px;font-family:'Cinzel',serif;font-size:15px;font-weight:900;letter-spacing:.08em;flex-wrap:wrap;}
+/* help paytables are dropdowns now — the header is the toggle */
+button.hm-toggle{width:100%;border:none;background:transparent;cursor:pointer;color:inherit;text-align:left;padding:inherit;-webkit-tap-highlight-color:transparent;}
+.hm-caret{margin-left:auto;font-size:14px;color:var(--dim);transition:transform .25s;}
+.help-machine.open .hm-caret{transform:rotate(180deg);}
 .hm-ico{font-size:17px;}
 .hm-tag{font-size:8px;font-weight:800;letter-spacing:.1em;color:var(--dim);background:var(--bg2);border:1px solid var(--line);padding:2.5px 7px;border-radius:6px;}
 .hm-pot{font-size:8px;font-weight:900;letter-spacing:.08em;color:var(--gold2);background:rgba(245,197,66,.14);border:1px solid rgba(245,197,66,.5);padding:2.5px 7px;border-radius:6px;}
@@ -1138,6 +1435,12 @@ input{font-family:inherit;}
   animation:winCellPulse 1.2s ease-in-out infinite;
   z-index:7;
 }
+/* --- Near-miss cells: the four faces are a muted grey, not the gold win glow --- */
+.sym.win-cell.near{
+  background:radial-gradient(circle at 50% 38%, rgba(208,214,236,.7), rgba(140,150,184,.42) 55%, transparent 78%);
+  box-shadow:0 0 12px rgba(150,160,195,.55), 0 0 4px rgba(205,214,236,.4) inset;
+  animation:none;
+}
 @keyframes winCellPulse{
   0%,100%{box-shadow:0 0 14px rgba(245,197,66,.8), 0 0 5px rgba(255,255,255,.5) inset;transform:scale(1);}
   50%{box-shadow:0 0 30px rgba(245,197,66,1), 0 0 12px rgba(255,255,255,.85) inset;transform:scale(1.08);}
@@ -1158,7 +1461,153 @@ input{font-family:inherit;}
   100%{transform:translateY(115vh) rotate(720deg);}
 }
 
-/* --- RISK IT button (tappable inside the pointer-events:none banner) --- */
+/* --- Pet confetti: the pet's own face + paw prints drifting down with a sway.
+    A DIFFERENT fall from the square cf pieces / coin rain — slower, waddling,
+    and it rains the pet's actual icon so the discovery is unmistakably THE pet. */
+#confetti .pet-piece{
+  position:absolute;top:-44px;line-height:1;
+  animation:petFall ease-in forwards;
+  filter:drop-shadow(0 0 7px rgba(245,197,66,.6)) drop-shadow(0 0 3px rgba(61,220,132,.5));
+  will-change:transform;
+}
+@keyframes petFall{
+  0%  {transform:translate(0,0) rotate(-14deg);opacity:0;}
+  6%  {opacity:1;}
+  25% {transform:translate(28px,27vh) rotate(16deg);}
+  50% {transform:translate(-24px,55vh) rotate(-12deg);}
+  75% {transform:translate(20px,82vh) rotate(14deg);}
+  100%{transform:translate(-10px,115vh) rotate(-8deg);opacity:.25;}
+}
+
+/* --- PET DISCOVERED banner — the rarest moment in the game gets a card.
+    Non-blocking (pointer-events off), auto-dismisses; a slow gold/green light
+    sweeps the card while the pet's icon pops in and floats. Sits above the
+    welcome modal (120) so a pet found in offline earnings still gets its
+    moment, and below the interactive bless modal (130). */
+.pet-banner{
+  position:fixed;inset:0;z-index:125;
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+.pb-card{
+  position:relative;width:min(90vw,360px);text-align:center;
+  padding:24px 18px 20px;overflow:hidden;
+  background:linear-gradient(180deg,#152a1e 0%,#0c1712 55%,#0a120e 100%);
+  border:1px solid rgba(245,197,66,.65);border-radius:24px;
+  box-shadow:0 22px 70px rgba(0,0,0,.8), 0 0 60px rgba(61,220,132,.3), inset 0 1px 0 rgba(255,255,255,.08);
+  opacity:0;transform:scale(.72) translateY(26px);
+  transition:opacity .4s ease, transform .55s cubic-bezier(.2,1.4,.4,1);
+}
+.pet-banner.show .pb-card{opacity:1;transform:scale(1) translateY(0);}
+.pb-card::before{
+  content:'';position:absolute;inset:-45%;pointer-events:none;
+  background:conic-gradient(from 0deg,
+    transparent 0 40deg, rgba(245,197,66,.16) 62deg, transparent 84deg,
+    transparent 210deg, rgba(61,220,132,.14) 232deg, transparent 254deg);
+  animation:pbSweep 2.6s linear infinite;
+}
+@keyframes pbSweep{to{transform:rotate(360deg);}}
+.pb-paws{
+  font-size:13px;letter-spacing:10px;color:rgba(245,197,66,.85);margin-bottom:5px;
+  filter:drop-shadow(0 0 5px rgba(245,197,66,.6));position:relative;
+}
+.pb-icon{
+  font-size:64px;line-height:1.05;position:relative;
+  filter:drop-shadow(0 8px 20px rgba(61,220,132,.5));
+  animation:pbIcon 1s cubic-bezier(.2,1.6,.4,1) .08s both;
+}
+.pet-banner.show .pb-icon{animation:pbIcon 1s cubic-bezier(.2,1.6,.4,1) .08s both, pbFloat 2.2s ease-in-out 1.15s infinite;}
+@keyframes pbIcon{from{transform:scale(.15) rotate(-20deg);}to{transform:scale(1) rotate(0deg);}}
+@keyframes pbFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-7px);}}
+.pb-title{
+  font-family:'Cinzel',serif;font-weight:900;font-size:22px;letter-spacing:.22em;margin-top:10px;position:relative;
+  background:linear-gradient(92deg,#ffe9a8,#f5c542 45%,#7dffb0 85%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.pb-name{font-weight:800;font-size:17px;color:#eafff2;margin-top:5px;position:relative;}
+.pb-skill{font-size:10.5px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#7dffb0;opacity:.85;margin-top:3px;position:relative;}
+.pb-bonus{
+  display:inline-block;margin-top:11px;padding:7px 15px;border-radius:12px;
+  font-weight:900;font-size:13.5px;letter-spacing:.04em;color:#0a1a10;position:relative;
+  background:linear-gradient(92deg,#f5c542,#ffe9a8 50%,#7dffb0);
+  box-shadow:0 4px 16px rgba(245,197,66,.4);
+}
+.pb-note{font-size:10.5px;color:#8fb89c;margin-top:10px;letter-spacing:.04em;position:relative;}
+
+/* --- MASTER 99 banner — the game's biggest moment: a skill is maxed and its
+    cape is earned. Bigger and louder than the pet banner: gold rays sweep, the
+    crown drops in, the skill icon pops + floats, the bounty line shimmers.
+    Non-blocking (pointer-events off), auto-dismisses. Sits above the pet
+    banner (125) but below the interactive bless modal (130). */
+.master99-banner{
+  position:fixed;inset:0;z-index:128;
+  display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+.m99-card{
+  position:relative;width:min(92vw,380px);text-align:center;
+  padding:24px 20px 22px;overflow:hidden;
+  background:linear-gradient(180deg,#241a06 0%,#141007 55%,#0d0a05 100%);
+  border:1.5px solid var(--gold);border-radius:26px;
+  box-shadow:0 26px 80px rgba(0,0,0,.85), 0 0 80px rgba(245,197,66,.42), inset 0 1px 0 rgba(255,255,255,.1);
+  opacity:0;transform:scale(.66) translateY(30px);
+  transition:opacity .45s ease, transform .6s cubic-bezier(.2,1.5,.4,1);
+}
+.master99-banner.show .m99-card{opacity:1;transform:scale(1) translateY(0);}
+.m99-rays{
+  position:absolute;inset:-50%;pointer-events:none;
+  background:conic-gradient(from 0deg,
+    transparent 0 30deg, rgba(245,197,66,.22) 55deg, transparent 80deg,
+    transparent 150deg, rgba(255,233,168,.18) 175deg, transparent 200deg,
+    transparent 300deg, rgba(245,197,66,.2) 325deg, transparent 350deg);
+  animation:m99Sweep 2.2s linear infinite;
+}
+@keyframes m99Sweep{to{transform:rotate(360deg);}}
+.m99-crown{
+  font-size:40px;line-height:1;position:relative;
+  filter:drop-shadow(0 4px 14px rgba(245,197,66,.85));
+  animation:m99Crown .9s cubic-bezier(.2,1.6,.4,1) .05s both;
+}
+@keyframes m99Crown{
+  0%{transform:translateY(-70px) scale(.4) rotate(-12deg);opacity:0;}
+  60%{transform:translateY(6px) scale(1.15) rotate(3deg);opacity:1;}
+  100%{transform:translateY(0) scale(1) rotate(0deg);opacity:1;}
+}
+.m99-icon{
+  font-size:72px;line-height:1.05;position:relative;margin-top:2px;
+  filter:drop-shadow(0 10px 24px rgba(245,197,66,.6));
+  animation:m99Icon 1.1s cubic-bezier(.2,1.6,.4,1) .15s both;
+}
+.master99-banner.show .m99-icon{animation:m99Icon 1.1s cubic-bezier(.2,1.6,.4,1) .15s both, pbFloat 2.2s ease-in-out 1.3s infinite;}
+@keyframes m99Icon{from{transform:scale(.1) rotate(25deg);}to{transform:scale(1) rotate(0deg);}}
+.m99-title{
+  font-family:'Cinzel',serif;font-weight:900;font-size:24px;letter-spacing:.24em;margin-top:12px;position:relative;
+  background:linear-gradient(92deg,#fff3c4,#f5c542 40%,#fff3c4 70%,#c98a1e);
+  background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  animation:m99Shimmer 2.4s linear infinite;
+}
+@keyframes m99Shimmer{to{background-position:220% 0;}}
+.m99-name{font-weight:900;font-size:18px;color:#fff3c4;margin-top:6px;position:relative;letter-spacing:.06em;
+  text-shadow:0 0 14px rgba(245,197,66,.65), 0 1px 2px rgba(0,0,0,.9);}
+.m99-bonus{
+  display:inline-block;margin-top:12px;padding:8px 16px;border-radius:13px;
+  font-weight:900;font-size:14px;letter-spacing:.04em;color:#1a1203;position:relative;
+  background:linear-gradient(92deg,var(--gold2),var(--gold) 55%,var(--gold-deep));
+  box-shadow:0 4px 18px rgba(245,197,66,.5);
+  animation:m99Pulse 1.6s ease-in-out infinite;
+}
+@keyframes m99Pulse{
+  0%,100%{box-shadow:0 4px 18px rgba(245,197,66,.45);}
+  50%{box-shadow:0 4px 28px rgba(245,197,66,.85);}
+}
+.m99-bounty{
+  font-weight:800;font-size:12.5px;color:var(--gold2);margin-top:10px;position:relative;letter-spacing:.05em;
+  text-shadow:0 1px 2px rgba(0,0,0,.9);
+}
+.m99-note{font-size:10.5px;color:#c9b27a;margin-top:9px;letter-spacing:.04em;position:relative;}
+
+/* --- RISK IT button (lives in the pinned WIN ROW below the jackpot strip) --- */
 .gamble-btn{
   pointer-events:auto;
   margin-top:11px;padding:11px 18px;width:100%;
@@ -1201,8 +1650,6 @@ input{font-family:inherit;}
 }
 .result-banner.doubled .rb-tier{color:var(--gold2);
   text-shadow:0 0 12px rgba(245,197,66,.6), 0 1px 2px rgba(0,0,0,.95), 0 2px 12px rgba(0,0,0,.8);}
-.rb-pay.zero{color:#e8ecf8;font-size:17px;
-  text-shadow:0 0 10px rgba(139,147,176,.7), 0 1px 2px rgba(0,0,0,.95), 0 2px 8px rgba(0,0,0,.8);}
 .result-banner.risk-lost{
   background:linear-gradient(135deg,rgba(139,147,176,.10),rgba(255,93,108,.02));
   border-color:rgba(139,147,176,.5);
@@ -1210,7 +1657,6 @@ input{font-family:inherit;}
 }
 .result-banner.risk-lost .rb-tier{color:#c9d0e4;
   text-shadow:0 0 10px rgba(139,147,176,.6), 0 1px 2px rgba(0,0,0,.95), 0 2px 8px rgba(0,0,0,.8);}
-.result-banner.risk-lost .rb-pay.zero{color:#e8ecf8;}
 
 /* --- DAILY GRIND card in the Shop --- */
 .boost-card.ready{border-color:var(--green);box-shadow:0 0 16px rgba(61,220,132,.28);}
@@ -1242,7 +1688,478 @@ input{font-family:inherit;}
 .hs-cell:nth-child(3) .hs-v{color:var(--green);}
 .hs-cell:nth-child(4) .hs-v{color:var(--red);}
 
+/* SPIN WHILE AWAY — banked-spin chip next to the spin controls (Slots tab) */
+.afk-spin-chip{
+  display:inline-flex;align-items:center;gap:4px;align-self:center;
+  font-size:11px;font-weight:800;color:var(--violet);letter-spacing:.05em;
+  background:rgba(167,139,250,.10);border:1px solid rgba(167,139,250,.45);
+  border-radius:999px;padding:6px 12px;
+}
+/* --- ROGUELITE RELICS (Shop) — short, tiered chaos: UNCOMMON → LEGENDARY --- */
+.boost-card.relic .bc-name{letter-spacing:.03em;}
+.relic-tag{letter-spacing:.08em;font-size:9.5px;}
+/* UNCOMMON — cold steel blue */
+.boost-card.relic-uncommon{border-color:rgba(96,165,250,.42);}
+.boost-card.relic-uncommon .bc-icon{filter:drop-shadow(0 0 6px rgba(96,165,250,.35));}
+.boost-card.relic-uncommon .relic-tag{color:#7cb6ff;}
+/* RARE — arcane violet */
+.boost-card.relic-rare{border-color:rgba(167,139,250,.5);background:linear-gradient(160deg,rgba(167,139,250,.06),var(--panel));}
+.boost-card.relic-rare .bc-icon{filter:drop-shadow(0 0 7px rgba(167,139,250,.45));}
+.boost-card.relic-rare .relic-tag{color:#b9a0ff;}
+/* EPIC — molten magenta-gold */
+.boost-card.relic-epic{border-color:rgba(255,95,208,.55);background:linear-gradient(160deg,rgba(255,95,208,.07),var(--panel));}
+.boost-card.relic-epic .bc-icon{filter:drop-shadow(0 0 8px rgba(255,95,208,.5));}
+.boost-card.relic-epic .relic-tag{color:#ff7ad9;}
+/* LEGENDARY — living gold with a slow shimmer */
+.boost-card.relic-legendary{
+  border-color:rgba(245,197,66,.65);
+  background:linear-gradient(160deg,rgba(245,197,66,.12),var(--panel) 70%);
+  box-shadow:0 0 14px rgba(245,197,66,.10);
+}
+.boost-card.relic-legendary .bc-icon{filter:drop-shadow(0 0 10px rgba(245,197,66,.6));animation:relicPulse 2.4s ease-in-out infinite;}
+.boost-card.relic-legendary .relic-tag{color:var(--gold2);}
+.boost-card.relic-legendary .bc-name{color:#ffe9b0;}
+@keyframes relicPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}
+/* active relic — the card glows with its tier while the timer runs */
+.boost-card.relic.active .bc-icon{animation:relicPulse 1.6s ease-in-out infinite;}
+.boost-card.relic.active .bc-status{color:var(--gold2);}
+/* --- PERMANENT UPGRADES (Shop) --- */
+.boost-card.upgrade{background:linear-gradient(160deg,rgba(167,139,250,.07),var(--panel));}
+.boost-card.rarity-epic{border-color:rgba(167,139,250,.5);}
+.boost-card.rarity-legendary{
+  border-color:rgba(245,197,66,.6);
+  background:linear-gradient(160deg,rgba(245,197,66,.10),var(--panel));
+}
+.upgrade-tag{color:var(--violet);}
+.boost-card.rarity-legendary .upgrade-tag{color:var(--gold2);}
+.boost-card.upgrade .bc-name{color:var(--text);}
+/* LIFETIME zone badge (Zones tab) */
+.zc-badge.life{
+  background:rgba(245,197,66,.14);color:var(--gold2);
+  border:1px solid rgba(245,197,66,.45);letter-spacing:.08em;
+}
+
+/* --- ACHIEVEMENTS (Help tab) --- */
+.help-achieve{display:flex;flex-direction:column;gap:10px;}
+.ach-head{
+  font-size:10px;font-weight:900;letter-spacing:.14em;color:var(--gold2);
+  background:linear-gradient(90deg,rgba(245,197,66,.14),transparent);
+  border:1px solid rgba(245,197,66,.35);border-radius:10px;padding:8px 12px;
+}
+.ach-row{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;}
+.ach-cat{font-size:9px;font-weight:900;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+.ach-cat-ico{font-size:13px;}
+.ach-chips{display:flex;gap:6px;flex-wrap:wrap;}
+.ach-chip{
+  position:relative;overflow:hidden;flex:1 1 auto;min-width:52px;max-width:72px;
+  background:var(--panel2);border:1px solid var(--line2);border-radius:10px;
+  padding:7px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;
+}
+.ach-ico{font-size:14px;line-height:1;}
+.ach-at{font-size:9.5px;font-weight:800;color:var(--dim);letter-spacing:.04em;}
+.ach-chip.done{
+  background:linear-gradient(160deg,rgba(245,197,66,.22),rgba(245,197,66,.08));
+  border-color:rgba(245,197,66,.55);
+}
+.ach-chip.done .ach-ico{color:var(--gold);}
+.ach-chip.done .ach-at{color:var(--gold2);}
+.ach-chip.target{border-color:rgba(77,163,255,.55);background:linear-gradient(160deg,rgba(77,163,255,.10),var(--panel2));}
+.ach-prog{
+  position:absolute;left:0;bottom:0;height:3px;width:0;
+  background:linear-gradient(90deg,var(--blue),var(--violet));border-radius:0 2px 2px 0;
+}
+.ach-pct{font-size:7.5px;font-weight:800;color:var(--blue);letter-spacing:.05em;}
+
 @media (max-width:360px){
   .gamble-btn{font-size:12.5px;padding:10px 12px;}
   .flip-coin{font-size:52px;}
+}
+
+/* ================= BONUS ROUND (3 🎁 gifts → the pinwheel) ================= */
+/* The BONUS gift face: a gold pulse — the eye learns in two spins it's the best thing on the reel */
+.sym.sym-bonus{
+  animation:bonusPulse 1.1s ease-in-out infinite;
+}
+@keyframes bonusPulse{
+  0%,100%{filter:drop-shadow(0 0 3px rgba(255,205,80,.55));}
+  50%{filter:drop-shadow(0 0 11px rgba(255,215,90,1));}
+}
+.sym.sym-wild{filter:drop-shadow(0 0 4px rgba(167,139,250,.6));}
+/* While the BONUS ROUND is live the whole machine breathes gold */
+.machine.bonus-live{
+  animation:bonusLive 1.1s ease-in-out infinite;
+}
+@keyframes bonusLive{
+  0%,100%{box-shadow:0 0 0 2px rgba(255,205,80,.45), 0 0 26px rgba(255,197,66,.3), inset 0 0 20px rgba(255,197,66,.12);}
+  50%{box-shadow:0 0 0 3px rgba(255,215,95,.85), 0 0 46px rgba(255,197,66,.55), inset 0 0 30px rgba(255,197,66,.24);}
+}
+/* BONUS result banner — the biggest tier in the game reads the biggest */
+.result-banner.bonus .rb-tier{
+  font-size:22px;
+  filter:drop-shadow(0 0 9px rgba(255,205,80,.95));
+}
+
+/* --- the round itself --- */
+.bonus-modal{
+  position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;
+}
+.bonus-modal.hidden{display:none;}
+.bm-backdrop{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 38%, rgba(42,32,10,.9), rgba(8,6,4,.97) 72%);
+  backdrop-filter:blur(3px);
+}
+.bm-card{
+  position:relative;width:min(88vw,390px);text-align:center;padding:24px 20px 20px;
+  background:linear-gradient(180deg,#2c2415 0%,#181309 100%);
+  border:1px solid rgba(255,205,80,.42);border-radius:22px;
+  box-shadow:0 18px 60px rgba(0,0,0,.72), 0 0 46px rgba(255,197,66,.24), inset 0 1px 0 rgba(255,255,255,.06);
+  animation:bmIn .45s cubic-bezier(.2,1.3,.4,1);
+  -webkit-tap-highlight-color:transparent;
+}
+@keyframes bmIn{from{transform:scale(.72);opacity:0;}to{transform:scale(1);opacity:1;}}
+.bm-gifts{
+  font-size:30px;letter-spacing:8px;margin-bottom:4px;
+  filter:drop-shadow(0 0 8px rgba(255,205,80,.85));
+  animation:bonusPulse 1.2s ease-in-out infinite;
+}
+.bm-title{
+  font-family:'Cinzel',serif;font-weight:900;font-size:26px;letter-spacing:.14em;
+  background:linear-gradient(92deg,#fff3c4,#ffcf4d 55%,#fff3c4);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.bm-sub{margin-top:5px;font-size:11.5px;letter-spacing:.1em;color:#cbb98a;text-transform:uppercase;}
+.bm-wheel-wrap{position:relative;width:238px;height:238px;margin:16px auto 12px;}
+.bm-pointer{
+  position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:2;
+  font-size:24px;color:#ffd75e;line-height:1;
+  text-shadow:0 0 9px rgba(255,205,80,.95);
+  animation:ptrBob .95s ease-in-out infinite;
+}
+@keyframes ptrBob{0%,100%{transform:translateX(-50%) translateY(0);}50%{transform:translateX(-50%) translateY(3px);}}
+.bm-wheel{width:100%;height:100%;will-change:transform;filter:drop-shadow(0 0 15px rgba(255,197,66,.38));}
+.bm-wheel svg{width:100%;height:100%;display:block;}
+.bm-seg-a{fill:#3b2f17;stroke:rgba(255,215,95,.6);stroke-width:1.5;}
+.bm-seg-b{fill:#241d0e;stroke:rgba(255,215,95,.6);stroke-width:1.5;}
+.bm-label{
+  fill:#ffe9a0;font-size:21px;font-weight:900;
+  text-anchor:middle;dominant-baseline:central;
+  paint-order:stroke;stroke:rgba(0,0,0,.6);stroke-width:2.5px;
+  pointer-events:none;
+}
+.bm-hub{fill:#171208;stroke:#ffd75e;stroke-width:2;}
+.bm-seg{transition:opacity .3s, fill .3s;}
+.bm-seg.bm-win{
+  fill:var(--bm-accent,#ffd75e);
+  stroke:#fff3c4;stroke-width:2.5;
+  animation:segWin .45s ease-in-out 3;
+}
+@keyframes segWin{0%,100%{opacity:1;}50%{opacity:.72;}}
+.bm-seg.bm-dim{opacity:.3;}
+.bm-spin{
+  width:100%;padding:14px 0;margin-top:2px;border:none;border-radius:14px;cursor:pointer;
+  font-family:inherit;font-weight:900;font-size:15.5px;letter-spacing:.12em;color:#241a05;
+  background:linear-gradient(180deg,#ffe9a0,#f5c542 55%,#d99a26);
+  box-shadow:0 6px 18px rgba(245,197,66,.35), inset 0 1px 0 rgba(255,255,255,.5);
+  -webkit-tap-highlight-color:transparent;transition:transform .1s;
+}
+.bm-spin:active{transform:translateY(1px) scale(.99);}
+.bm-note{margin-top:10px;font-size:10.5px;letter-spacing:.06em;color:#8d7d58;}
+
+/* Help tab: the BONUS row + gift chips */
+.pay-row.t-bonus{border-left:3px solid var(--gold);background:linear-gradient(90deg,rgba(245,197,66,.14),var(--panel) 60%);}
+.pay-row.t-bonus .pay-tier{color:var(--gold2);}
+.pay-row.t-bonus .pay-mult{color:var(--gold2);}
+.sym-chip.bonus-chip{border-color:rgba(255,205,80,.65);background:rgba(255,197,66,.14);filter:drop-shadow(0 0 4px rgba(255,205,80,.65));}
+
+/* ================= BLESSING (✨ roguelite gift → pick ONE of 3) ================= */
+:root{--bl-accent:#7cd6ff;--bl-accent2:#b3f0ff;}
+/* The ✨ BLESSING face: a cool celestial shimmer (distinct from the gold BONUS gift)
+   and the violet WILD — the eye learns it's the rarest thing on the reel. */
+.sym.sym-bless{
+  animation:blessPulse 1s ease-in-out infinite;
+}
+@keyframes blessPulse{
+  0%,100%{filter:drop-shadow(0 0 3px rgba(124,214,255,.6)) drop-shadow(0 0 1px #fff);}
+  50%{filter:drop-shadow(0 0 12px rgba(124,214,255,1)) drop-shadow(0 0 6px #fff);} 
+}
+/* While the blessing round is live the whole machine breathes celestial blue */
+.machine.bless-live{
+  animation:blessLive 1s ease-in-out infinite;
+}
+@keyframes blessLive{
+  0%,100%{box-shadow:0 0 0 2px rgba(124,214,255,.5), 0 0 26px rgba(124,214,255,.32), inset 0 0 20px rgba(124,214,255,.14);} 
+  50%{box-shadow:0 0 0 3px rgba(179,240,255,.9), 0 0 48px rgba(124,214,255,.6), inset 0 0 30px rgba(124,214,255,.26);}
+}
+
+/* --- the round itself --- */
+.bless-modal{
+  position:fixed;inset:0;z-index:130;display:flex;align-items:center;justify-content:center;
+}
+.bless-modal.hidden{display:none;}
+.bl-backdrop{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 34%, rgba(10,34,54,.92), rgba(4,8,16,.97) 72%);
+  backdrop-filter:blur(3px);
+}
+.bl-card{
+  position:relative;width:min(92vw,410px);text-align:center;padding:22px 18px 18px;
+  background:linear-gradient(180deg,#122a3e 0%,#0a1622 100%);
+  border:1px solid rgba(124,214,255,.5);border-radius:22px;
+  box-shadow:0 18px 60px rgba(0,0,0,.74), 0 0 48px rgba(124,214,255,.28), inset 0 1px 0 rgba(255,255,255,.08);
+  animation:blIn .5s cubic-bezier(.2,1.3,.4,1);
+  -webkit-tap-highlight-color:transparent;
+}
+@keyframes blIn{from{transform:scale(.7);opacity:0;}to{transform:scale(1);opacity:1;}}
+.bl-gift{
+  font-size:32px;letter-spacing:8px;margin-bottom:2px;
+  filter:drop-shadow(0 0 9px rgba(124,214,255,.9));
+  animation:blessPulse 1.15s ease-in-out infinite;
+}
+.bl-title{
+  font-family:'Cinzel',serif;font-weight:900;font-size:27px;letter-spacing:.18em;
+  background:linear-gradient(92deg,#eafaff,#7cd6ff 55%,#eafaff);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.bl-sub{margin-top:5px;font-size:11.5px;letter-spacing:.08em;color:#9fc8e6;text-transform:uppercase;}
+
+/* 10 s pick-window bar (auto-spin only) — drains over the timeout */
+.bl-timer{
+  height:8px;border-radius:6px;margin:14px 4px 4px;overflow:hidden;
+  background:rgba(255,255,255,.1);border:1px solid rgba(124,214,255,.28);display:none;
+}
+.bl-timer.show{display:block;}
+.bl-timer-fill{
+  height:100%;width:100%;border-radius:6px;
+  background:linear-gradient(90deg,#7cd6ff,#b3f0ff,#7cd6ff);
+  box-shadow:0 0 10px rgba(124,214,255,.7);
+}
+
+/* the 3 gift cards */
+.bl-choices{display:grid;grid-template-columns:1fr;gap:10px;margin:12px 0 6px;text-align:left;}
+.bl-choice{
+  position:relative;display:flex;align-items:center;gap:12px;
+  padding:12px 14px;border-radius:15px;cursor:pointer;
+  background:linear-gradient(120deg,rgba(255,255,255,.05),var(--panel));
+  border:1px solid var(--bl-border,rgba(124,214,255,.4));
+  transition:transform .09s, box-shadow .18s, border-color .18s;
+  -webkit-tap-highlight-color:transparent;
+}
+.bl-choice:active{transform:scale(.985);}
+.bl-choice::before{
+  content:'';position:absolute;inset:0;border-radius:15px;pointer-events:none;
+  background:radial-gradient(circle at 12% 50%, var(--bl-glow,rgba(124,214,255,.18)), transparent 62%);
+}
+.blc-icon{
+  font-size:27px;width:44px;height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;
+  border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--bl-border,rgba(124,214,255,.4));
+  filter:drop-shadow(0 0 6px var(--bl-glow,rgba(124,214,255,.55)));
+}
+.blc-top{display:flex;align-items:center;gap:8px;}
+.blc-tier{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:var(--bl-border,rgba(124,214,255,.7));text-transform:uppercase;}
+.blc-name{font-weight:800;font-size:15px;letter-spacing:.02em;margin-top:1px;color:#eaf6ff;}
+.blc-desc{font-size:12px;line-height:1.35;color:#9fc0da;margin-top:3px;}
+/* tier palettes (same semantic ramp as the shop relics) */
+.bl-choice.bl-uncommon{--bl-border:rgba(124,182,255,.55);--bl-glow:rgba(124,182,255,.5);}
+.bl-choice.bl-rare{--bl-border:rgba(185,160,255,.62);--bl-glow:rgba(185,160,255,.55);}
+.bl-choice.bl-epic{--bl-border:rgba(255,122,217,.66);--bl-glow:rgba(255,122,217,.58);}
+.bl-choice.bl-legendary{
+  --bl-border:rgba(245,197,66,.8);--bl-glow:rgba(245,197,66,.6);
+  animation:blLegend 1.8s ease-in-out infinite;
+}
+@keyframes blLegend{
+  0%,100%{box-shadow:0 0 0 1px rgba(245,197,66,.4), 0 0 16px rgba(245,197,66,.22);}
+  50%{box-shadow:0 0 0 2px rgba(255,223,126,.85), 0 0 30px rgba(245,197,66,.5);}
+}
+
+.bl-close{
+  width:100%;padding:12px 0;margin-top:4px;border:none;border-radius:13px;cursor:pointer;
+  font-family:inherit;font-weight:800;font-size:13px;letter-spacing:.1em;color:#bcd4e8;
+  background:rgba(255,255,255,.05);border:1px solid rgba(124,214,255,.3);
+  -webkit-tap-highlight-color:transparent;transition:transform .1s, background .15s;
+}
+.bl-close:active{transform:translateY(1px);background:rgba(255,255,255,.1);}
+.bl-note{margin-top:10px;font-size:10.5px;letter-spacing:.05em;color:#7fa0bc;line-height:1.4;}
+
+/* Help tab: the BLESSING explainer card */
+.help-bless{
+  margin-bottom:12px;border-radius:16px;padding:14px 16px;
+  background:linear-gradient(135deg,rgba(124,214,255,.12),rgba(124,214,255,.03));
+  border:1px solid rgba(124,214,255,.4);
+  box-shadow:0 0 26px rgba(124,214,255,.14);
+}
+.help-bless .hb-head{
+  font-family:'Cinzel',serif;font-weight:800;font-size:16px;letter-spacing:.08em;
+  color:#cdeeff;margin-bottom:8px;
+}
+.help-bless .hb-body{font-size:13px;line-height:1.5;color:#b8d6ee;}
+.help-bless .hb-body p{margin:0 0 8px;}
+.help-bless .hb-body b{color:#eaf6ff;}
+.help-bless .hb-star{filter:drop-shadow(0 0 6px rgba(124,214,255,.9));}
+.help-bless .hb-syms{display:flex;align-items:center;gap:10px;margin-top:6px;}
+.help-bless .hb-legend{font-size:11.5px;color:#8fb6d4;}
+.sym-chip.bless-chip{border-color:rgba(124,214,255,.7);background:rgba(124,214,255,.14);filter:drop-shadow(0 0 5px rgba(124,214,255,.7));}
+
+/* Shop: the BLESSING POOL card (reuses the relic tier ramp + a blessing accent) */
+.boost-card.blessing{border-style:solid;}
+.boost-card.blessing .bc-name{color:#eaf6ff;}
+
+/* ================= LEGEND SKIN (prestige mark — "amongst the stars") =================
+   Earned by resetting after maxing every skill. A permanent, NON-GOLD celestial re-skin
+   of the slot machine: a starlight violet/cyan aurora instead of the default gold.
+   renderSlots() sets --accent to CONFIG.LEGEND_ACCENT inline; these rules restyle the
+   lamps, frame, payline markers and background to match, so the player FEELS special. */
+.machine.legend{
+  --accent:#8f7bff;
+  background:
+    radial-gradient(130% 90% at 50% -30%, rgba(125,211,252,.22), transparent 62%),
+    radial-gradient(90% 60% at 82% 122%, rgba(143,123,255,.18), transparent 60%),
+    linear-gradient(180deg,#191243 0%, #120f2e 55%, #0a0920 100%);
+  border-color:rgba(143,123,255,.55);
+  box-shadow:0 12px 36px rgba(0,0,0,.62), 0 0 34px rgba(143,123,255,.30), inset 0 1px 0 rgba(255,255,255,.09);
+}
+.machine.legend .lamp{
+  background:radial-gradient(circle at 35% 30%, #eafaff, #7dd3fc 55%, #8f7bff);
+  box-shadow:0 0 10px rgba(125,211,252,.9);
+}
+.machine.legend .reel-frame{
+  border-color:rgba(143,123,255,.42);
+  background:linear-gradient(180deg,#0a0820,#131130 50%,#0a0820);
+}
+.machine.legend .payline-marker{background:#8f7bff;box-shadow:0 0 9px rgba(143,123,255,.9);}
+.machine.legend .machine-head{filter:drop-shadow(0 0 6px rgba(125,211,252,.5));}
+/* spinning / jackpot glows in the legend palette (non-color-mix fallback) */
+.machine.legend.spinning .reel-frame{box-shadow:inset 0 8px 20px rgba(0,0,0,.7), 0 0 28px rgba(143,123,255,.55);}
+.machine.legend.jackpot .reel-frame{box-shadow:inset 0 8px 20px rgba(0,0,0,.7), 0 0 46px rgba(125,211,252,.85);}
+.machine.legend.jackpot .lamp{
+  background:radial-gradient(circle at 35% 30%, #fff, #c4f1ff 60%, #8f7bff);
+  box-shadow:0 0 12px rgba(125,211,252,.95);
+}
+@supports (background: color-mix(in srgb, red 10%, transparent)){
+  .machine.legend.spinning .reel-frame{box-shadow:inset 0 8px 20px rgba(0,0,0,.7), 0 0 30px color-mix(in srgb,var(--accent) 55%, transparent);}
+  .machine.legend.jackpot .reel-frame{box-shadow:inset 0 8px 20px rgba(0,0,0,.7), 0 0 48px color-mix(in srgb,var(--accent) 88%, transparent);}
+  .machine.legend.jackpot .lamp{background:radial-gradient(circle at 35% 30%,#fff,color-mix(in srgb,var(--accent) 65%, white) 60%,var(--accent));box-shadow:0 0 12px color-mix(in srgb,var(--accent) 92%, transparent);}
+}
+
+/* ================= LEGEND PROMPT (all-99 "become a star") =================
+   A full-screen BLOCKING modal — the player must choose. A starfield backdrop twinkles,
+   a star drops in, the title shimmers. z-index 140 = above every interactive element. */
+.legend-modal{position:fixed;inset:0;z-index:140;display:flex;align-items:center;justify-content:center;}
+.legend-modal.hidden{display:none;}
+.lg-backdrop{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 22%, #1b1450 0%, #0d0a24 46%, #05040f 100%);
+  backdrop-filter:blur(4px);
+}
+.lg-backdrop::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;
+  background-image:
+    radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent),
+    radial-gradient(1px 1px at 70% 18%, #cfe9ff, transparent),
+    radial-gradient(1.5px 1.5px at 40% 70%, #fff, transparent),
+    radial-gradient(1px 1px at 85% 60%, #c4b5ff, transparent),
+    radial-gradient(1px 1px at 12% 82%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 60% 88%, #cfe9ff, transparent),
+    radial-gradient(1px 1px at 30% 45%, #fff, transparent),
+    radial-gradient(1px 1px at 92% 40%, #fff, transparent),
+    radial-gradient(1px 1px at 52% 32%, #fff, transparent);
+  animation:lgTwinkle 3.2s ease-in-out infinite;
+}
+@keyframes lgTwinkle{0%,100%{opacity:.32;}50%{opacity:.72;}}
+.lg-card{
+  position:relative;width:min(92vw,400px);text-align:center;
+  padding:26px 22px 22px;overflow:hidden;
+  background:linear-gradient(180deg,#1c1547 0%,#120f2e 55%,#0a0920 100%);
+  border:1.5px solid #8f7bff;border-radius:28px;
+  box-shadow:0 30px 90px rgba(0,0,0,.85), 0 0 90px rgba(143,123,255,.5), inset 0 1px 0 rgba(255,255,255,.12);
+  opacity:0;transform:scale(.62) translateY(34px);
+  transition:opacity .42s ease, transform .58s cubic-bezier(.2,1.5,.4,1);
+}
+.legend-modal.show .lg-card{opacity:1;transform:scale(1) translateY(0);}
+.lg-stars{font-size:19px;letter-spacing:.34em;color:#c4f1ff;filter:drop-shadow(0 0 8px rgba(125,211,252,.9));margin-bottom:4px;}
+.lg-crown{
+  font-size:66px;line-height:1;position:relative;
+  filter:drop-shadow(0 10px 26px rgba(143,123,255,.7));
+  animation:lgCrown 1s cubic-bezier(.2,1.6,.4,1) .1s both, lgFloat 2.4s ease-in-out 1.2s infinite;
+}
+@keyframes lgCrown{0%{transform:translateY(-70px) scale(.4) rotate(-14deg);opacity:0;}60%{transform:translateY(6px) scale(1.15) rotate(4deg);opacity:1;}100%{transform:translateY(0) scale(1) rotate(0);opacity:1;}}
+@keyframes lgFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-9px);}}
+.lg-title{
+  font-family:'Cinzel',serif;font-weight:900;font-size:24px;letter-spacing:.2em;margin-top:14px;
+  background:linear-gradient(92deg,#eafaff,#8f7bff 40%,#c4f1ff 70%,#7dd3fc);
+  background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  animation:lgShimmer 2.6s linear infinite;
+}
+@keyframes lgShimmer{to{background-position:220% 0;}}
+.lg-msg{font-size:15px;line-height:1.55;color:#d7d2ff;margin-top:12px;font-weight:600;}
+.lg-actions{display:flex;flex-direction:column;gap:10px;margin-top:20px;}
+.lg-btn{
+  font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.05em;
+  padding:14px 18px;border-radius:14px;border:1.5px solid transparent;cursor:pointer;
+  transition:transform .08s ease, box-shadow .2s ease;
+}
+.lg-btn:active{transform:scale(.97);}
+.lg-yes{color:#0a0a1a;background:linear-gradient(180deg,#c4f1ff,#8f7bff 72%);box-shadow:0 6px 22px rgba(143,123,255,.5);}
+.lg-yes:active{box-shadow:0 8px 30px rgba(125,211,252,.7);}
+.lg-no{color:#b7b1e6;background:rgba(143,123,255,.08);border-color:rgba(143,123,255,.3);}
+.lg-note{font-size:11px;line-height:1.55;color:#8f8ac2;margin-top:16px;letter-spacing:.02em;}
+.lg-note b{color:#c4f1ff;}
+
+/* ================= RESET CONFIRM (Help tab: double-confirm wipe) =================
+   A warning-themed blocking modal. The destructive confirm is the red hero; Cancel is
+   the quiet escape. z-index 140. */
+.reset-modal{position:fixed;inset:0;z-index:140;display:flex;align-items:center;justify-content:center;}
+.reset-modal.hidden{display:none;}
+.rs-backdrop{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 30%, rgba(40,10,16,.92), rgba(10,5,10,.97) 72%);
+  backdrop-filter:blur(4px);
+}
+.rs-card{
+  position:relative;width:min(92vw,392px);text-align:center;
+  padding:26px 22px 22px;overflow:hidden;
+  background:linear-gradient(180deg,#2a1116 0%,#170b10 55%,#0d0709 100%);
+  border:1.5px solid #ff5d6c;border-radius:26px;
+  box-shadow:0 30px 90px rgba(0,0,0,.85), 0 0 80px rgba(255,93,108,.4), inset 0 1px 0 rgba(255,255,255,.1);
+  opacity:0;transform:scale(.66) translateY(30px);
+  transition:opacity .38s ease, transform .52s cubic-bezier(.2,1.5,.4,1);
+}
+.reset-modal.show .rs-card{opacity:1;transform:scale(1) translateY(0);}
+.rs-ico{font-size:52px;line-height:1;position:relative;filter:drop-shadow(0 8px 22px rgba(255,93,108,.6));}
+.rs-title{
+  font-family:'Cinzel',serif;font-weight:900;font-size:22px;letter-spacing:.16em;margin-top:12px;
+  background:linear-gradient(92deg,#ffd9dd,#ff5d6c 45%,#ffd9dd 75%);
+  background-size:220% 100%;
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  animation:lgShimmer 2.6s linear infinite;
+}
+.rs-msg{font-size:15px;line-height:1.55;color:#f4c9ce;margin-top:12px;font-weight:600;font-style:italic;}
+.rs-warn{font-size:12px;line-height:1.55;color:#e0a6ad;margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(255,93,108,.1);border:1px solid rgba(255,93,108,.28);}
+.rs-warn b{color:#ff8a95;}
+.rs-keep{font-size:11px;line-height:1.55;color:#9c8f94;margin-top:12px;}
+.rs-keep b{color:#c9b3b8;}
+.rs-actions{display:flex;flex-direction:column;gap:10px;margin-top:20px;}
+.rs-btn{
+  font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.05em;
+  padding:14px 18px;border-radius:14px;border:1.5px solid transparent;cursor:pointer;
+  transition:transform .08s ease, box-shadow .2s ease;
+}
+.rs-btn:active{transform:scale(.97);}
+.rs-confirm{color:#fff;background:linear-gradient(180deg,#ff8a95,#ff3b4d 72%);box-shadow:0 6px 22px rgba(255,59,77,.5);}
+.rs-confirm:active{box-shadow:0 8px 30px rgba(255,59,77,.7);}
+.rs-cancel{color:#c7b3b8;background:rgba(255,93,108,.06);border-color:rgba(255,93,108,.28);}
+
+/* Help-tab reset section — the destructive button reads as a deliberate, heavy action */
+.help-reset{border-color:rgba(255,93,108,.32);background:linear-gradient(180deg,rgba(255,93,108,.06),transparent);}
+.reset-btn{
+  width:100%;margin-top:14px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.06em;
+  padding:14px 18px;border-radius:14px;cursor:pointer;color:#fff;
+  background:linear-gradient(180deg,#ff8a95,#e0364a 72%);border:1.5px solid rgba(255,93,108,.6);
+  box-shadow:0 6px 20px rgba(255,59,77,.4);transition:transform .08s ease, box-shadow .2s ease;
+}
+.reset-btn:active{transform:scale(.98);box-shadow:0 8px 28px rgba(255,59,77,.6);}
+@media (max-width:520px){
+  .lg-title,.rs-title{font-size:20px;letter-spacing:.14em;}
+  .lg-crown,.rs-ico{font-size:52px;}
 }

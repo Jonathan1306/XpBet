@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0a0c14">
-<title>Red Bridge — XP Gambling & Idle Training</title>
+<title>XpBet — XP Gambling & Idle Training</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
@@ -18,7 +18,7 @@
     <div class="brand">
       <div class="brand-mark">◆</div>
       <div class="brand-text">
-        <div class="brand-name">RED BRIDGE</div>
+        <div class="brand-name">XPBET</div>
         <div class="brand-sub" id="brand-zone-sub">Red Bridge</div>
       </div>
     </div>
@@ -27,11 +27,11 @@
       <button id="btn-save" class="icon-btn" title="Force save">
         <span class="icon-save"></span><span id="save-label">Save</span>
       </button>
-      <button id="btn-haptic" class="icon-btn" type="button" title="Toggle haptic vibration" aria-label="Toggle haptic vibration" aria-pressed="true">
-        <span class="icon-haptic" aria-hidden="true">📳</span>
-      </button>
       <button id="btn-sound" class="icon-btn" title="Toggle sound">
         <span class="icon-sound"></span>
+      </button>
+      <button id="btn-haptic" class="icon-btn" title="Toggle haptics / vibration">
+        <span class="icon-haptic"></span>
       </button>
     </div>
   </header>
@@ -40,23 +40,37 @@
   <main id="tab-slots" class="tab">
 
     <div class="zone-strip">
-      <div class="zone-chip">
-        <span class="zone-chip-label">YOU ARE IN</span>
-        <span class="zone-chip-name" id="zone-chip-name">Red Bridge</span>
+      <div class="zone-picker" id="zone-picker">
+        <button class="zone-chip" id="zone-picker-btn" type="button" title="Tap to choose your zone">
+          <span class="zone-chip-label">YOU ARE IN <span class="zc-caret">▾</span></span>
+          <span class="zone-chip-name" id="zone-chip-name">Red Bridge</span>
+        </button>
+        <div class="zone-menu" id="zone-menu" hidden></div>
       </div>
-      <div class="zone-chip right">
-        <span class="zone-chip-label">MAX BET</span>
+      <button class="zone-chip right" id="btn-maxbet" type="button" title="Tap to set your bet to the max">
+        <span class="zone-chip-label">MAX BET ⤴</span>
         <span class="zone-chip-val" id="zone-chip-maxbet">5,000 XP</span>
-      </div>
+      </button>
     </div>
 
-    <!-- Machine selector (Cash Tornado-style: pick your machine) -->
-    <div class="machine-row" id="machine-row"></div>
+    <!-- WIN ROW — pinned up top (was below the bet panel, off-screen on mobile) so the
+         payout readout + DOUBLE UP are always on screen. Wins show their GROSS value;
+         a blank shows no number at all. -->
+    <div id="win-row" class="win-row">
+      <div id="wr-value" class="wr-value none">tap the reels to play</div>
+      <button id="btn-gamble" class="gamble-btn hidden">⚡ RISK IT</button>
+    </div>
 
     <!-- Reels -->
     <div class="machine" id="machine">
       <div class="machine-head">
         <div class="lamp l1"></div><div class="lamp l2"></div><div class="lamp l3"></div><div class="lamp l4"></div><div class="lamp l5"></div>
+        <!-- STAR BLESSING TIMER: live countdown of the active ✨ blessing (by the lamps, top-right) -->
+        <div class="buff-timer hidden" id="buff-timer" title="Active star blessing">
+          <span class="bt-ico" id="bt-ico">✨</span>
+          <span class="bt-name" id="bt-name">Blessing</span>
+          <span class="bt-clock" id="bt-clock">--</span>
+        </div>
       </div>
       <div class="reel-frame">
         <div class="payline-marker left"></div>
@@ -71,19 +85,16 @@
         <!-- Result banner: an OVERLAY on the reels (no longer a reserved block in the bet panel) -->
         <div id="result-banner" class="result-banner">
           <div class="rb-tier" id="rb-tier">MAJOR WIN</div>
-          <div class="rb-pay" id="rb-pay">+2,500 XP</div>
           <div class="rb-loot" id="rb-loot">+8 Coal</div>
-          <!-- DOUBLE UP: appears on a win — risk the net winnings on a fair coin toss -->
-          <button id="btn-gamble" class="gamble-btn hidden">⚡ RISK IT</button>
-          <!-- the coin itself, shown while the toss is in the air (tap to land it) -->
+          <!-- the coin itself, shown on the reels while the DOUBLE UP toss is in the air (tap to land it) -->
           <div id="flip-coin" class="flip-coin hidden">🪙</div>
         </div>
         <div class="spin-shadow top"></div>
         <div class="spin-shadow bottom"></div>
       </div>
       <div class="machine-foot">
-        <div class="tap-hint">TAP ANYWHERE TO SPIN</div>
-        <div id="machine-msg" class="machine-msg">Pick a skill below, size your bet — then tap anywhere on this screen to spin.</div>
+        <div class="tap-hint">TAP THE REELS TO SPIN</div>
+        <div id="machine-msg" class="machine-msg">Pick a skill below, size your bet — then tap the reels to spin.</div>
       </div>
     </div>
 
@@ -92,43 +103,55 @@
       <span class="pot-crown">👑</span>
       <span class="pot-label">FORTUNE POT</span>
       <span id="pot-value" class="pot-value">500 XP</span>
-      <span class="pot-note">every spin feeds it · the JACKPOT pays it all</span>
+      <span class="pot-note">every spin feeds it · the JACKPOT pays it all · maxed (99) skills are excluded</span>
     </div>
 
     <!-- HEAT — the visible win-streak meter: wins build it, losses bleed it -->
     <div id="heat-meter" class="heat-meter"></div>
 
-    <!-- RECENT — a one-line momentum feed of your last spins -->
-    <div id="recent-line" class="recent-line"></div>
+    <!-- Machine selector (Cash Tornado-style: pick your machine) -->
+    <div class="machine-row" id="machine-row"></div>
 
-    <!-- Bet controls (result banner sits in a reserved slot right below the multiplier row,
-         so the layout never shifts when a win/loss shows) -->
+    <!-- Bet controls — pinned; nothing above them shifts when a result shows -->
     <div class="bet-panel">
       <div class="bet-row">
-        <span class="bet-mult-label">BET MULTIPLIER</span>
-        <span class="payline-readout" id="payline-readout">1 PAYLINE ACTIVE</span>
+        <span class="bet-mult-label">PAYLINES · BET PER LINE</span>
+        <span class="payline-readout" id="payline-readout">5 PAYLINES ACTIVE</span>
       </div>
-      <div class="mult-row" id="mult-row">
-        <button class="mult" data-mult="1">×1</button>
-        <button class="mult" data-mult="2">×2</button>
-        <button class="mult" data-mult="3">×3</button>
-        <button class="mult" data-mult="3.5">×3.5</button>
-        <button class="mult" data-mult="4">×4</button>
-        <button class="mult" data-mult="5">×5</button>
-        <button class="mult" data-mult="10">×10</button>
+      <!-- REAL-SLOT betting: two dials exactly like a physical machine.
+           LINES = which paylines are lit (first N of the 16-line table).
+           PER LINE = the denomination. TOTAL BET = lines × denomination. -->
+      <div class="dial-row">
+        <span class="dial-label">LINES</span>
+        <div class="opt-row" id="line-row">
+          <button class="line-opt" type="button" data-lines="1">1</button>
+          <button class="line-opt" type="button" data-lines="3">3</button>
+          <button class="line-opt" type="button" data-lines="5">5</button>
+          <button class="line-opt" type="button" data-lines="10">10</button>
+          <button class="line-opt" type="button" data-lines="16">16</button>
+        </div>
       </div>
-      <!-- LIVE payout preview: each tier's net XP at the current bet. Reserved height,
-           updates in place as the slider moves — the page never shifts. -->
+      <div class="dial-row">
+        <span class="dial-label">PER LINE</span>
+        <div class="opt-row" id="denom-row">
+          <button class="denom-opt" type="button" data-betperline="1">1</button>
+          <button class="denom-opt" type="button" data-betperline="2">2</button>
+          <button class="denom-opt" type="button" data-betperline="5">5</button>
+          <button class="denom-opt" type="button" data-betperline="10">10</button>
+          <button class="denom-opt" type="button" data-betperline="25">25</button>
+          <button class="denom-opt" type="button" data-betperline="50">50</button>
+          <button class="denom-opt" type="button" data-betperline="100">100</button>
+          <button class="denom-opt" type="button" data-betperline="250">250</button>
+          <button class="denom-opt" type="button" data-betperline="500">500</button>
+          <button class="denom-opt" type="button" data-betperline="1000">1K</button>
+          <button class="denom-opt" type="button" data-betperline="2000">2K</button>
+        </div>
+      </div>
+      <!-- LIVE payout preview: the shared fixed paytable at the current denomination.
+           Reserved height, updates in place — the page never shifts. -->
       <div class="pay-preview" id="pay-preview"></div>
       <div class="bet-row">
-        <span class="bet-amount-label" id="bet-amount-label">RISKING 100 XP</span>
-      </div>
-      <div class="slider-row">
-        <input type="range" id="bet-slider" min="1" max="5000" step="10" value="100">
-        <div class="bet-input-wrap">
-          <input type="number" id="bet-input" min="1" max="5000" step="10" value="100">
-          <span class="xp-suffix">XP</span>
-        </div>
+        <span class="bet-amount-label" id="bet-amount-label">TOTAL BET 50 XP · 5 lines × 10</span>
       </div>
       <div class="bet-meta">
         <span id="skill-xp-readout">Mining: 0 / 83 XP to next</span>
@@ -138,8 +161,9 @@
         <button id="btn-spin" class="spin-btn">SPIN</button>
         <button id="btn-auto" class="auto-btn">AUTO
 <span>OFF</span></button>
+        <span id="afk-spin-chip" class="afk-spin-chip hidden" title="Spins banked — they fire automatically while you're away">🌀 0</span>
       </div>
-      <div class="odds-note">House edge is hidden. Your luck is not. — odds tuned 49–51%</div>
+      <div class="odds-note">Real-slot math: the reels decide, the paytable pays. TOTAL BET = LINES × PER LINE — bigger bets light more of the board and pay more per win.<br><b>The catch:</b> with more lines lit, your stake is bigger, so a small line-win can still net <b>under</b> your total bet. Big bets = bigger swings — only risk what you're happy to lose.</div>
     </div>
   </main>
 
@@ -195,7 +219,8 @@
   <main id="tab-zones" class="tab hidden">
     <div class="zones-head">
       <div class="zones-title">THE FOUR ZONES</div>
-      <div class="zones-sub">Unlocked free at total-level breakpoints. Higher zones unlock bigger bet multipliers — and bigger max bets.</div>
+      <div class="zones-sub">Unlocked free at total-level breakpoints. Higher zones raise your base max bet — and your personal max bet is yours forever.</div>
+      <div class="zones-personal">💵 Your <b>personal max bet</b>: <span id="zone-personal-max">—</span> — tied to you, kept forever even if you drop zones</div>
     </div>
     <div class="zone-list" id="zone-list"></div>
     <div class="zone-progress">
@@ -215,11 +240,33 @@
     </div>
 
     <div class="inv-note" id="inv-note">Slots drop raw ingredients. Train to process them, then consume finished goods for a 1/10 XP refund across their whole chain — or hit CONSUME ALL to bank it all in one tap.</div>
+    <div class="inv-chains">
+      <button id="chains-toggle" class="chains-btn" type="button" aria-expanded="false">📖 RECIPE CHAINS<span id="chains-count" class="chains-count"></span><span class="chains-caret">▾</span></button>
+      <div id="inv-chains" class="chains-list hidden"></div>
+    </div>
     <div class="inv-consumeall">
       <button id="consume-all-btn" class="ca-btn" disabled>🍖 CONSUME ALL FINISHED GOODS</button>
       <div id="consume-all-sub" class="ca-sub">Finish some training to get finished goods.</div>
     </div>
     <div class="inv-groups" id="inv-groups"></div>
+
+    <!-- COLLECTED PETS — one per skill; each owned pet = +5% XP & loot across the board, forever -->
+    <div class="inv-pets">
+      <div class="inv-pets-head">
+        <span class="inv-pets-title">🐾 COLLECTED PETS</span>
+        <span class="inv-pets-sub" id="pet-summary">0/23 collected · each pet = +5% XP &amp; loot, forever</span>
+      </div>
+      <div id="pet-grid" class="pet-grid"></div>
+    </div>
+
+    <!-- MASTERED CAPES — one per skill; each cape = +1% slot winnings, forever + XP locked at 99 -->
+    <div class="inv-pets">
+      <div class="inv-pets-head">
+        <span class="inv-pets-title">🧣 MASTERED CAPES</span>
+        <span class="inv-pets-sub" id="cape-summary">0/23 mastered · each cape = +1% slot winnings, forever</span>
+      </div>
+      <div id="cape-grid" class="cape-grid"></div>
+    </div>
   </main>
 
   <!-- ======================= TAB 5 : SHOP ======================= -->
@@ -236,7 +283,7 @@
   <main id="tab-help" class="tab hidden">
     <div class="inv-head">
       <div class="inv-title">WINNING COMBINATIONS</div>
-      <div class="inv-sub">Every active payline pays left-to-right (middle at ×1, +top at ×2, +bottom at ×3, +diagonals &amp; V-line at ×3.5–×10). Raise your multiplier to activate more paylines and unlock bigger max bets.</div>
+      <div class="inv-sub">Real-slot math: the reels land by frequency, every lit payline is read left → right, and the pays SUM. More lines = more ways to win; a bigger bet-per-line = bigger wins.</div>
     </div>
 
     <div class="help-section">
@@ -247,7 +294,17 @@
 
     <div class="help-section">
       <div class="hs-title">LOOT &amp; COINS</div>
-      <div class="help-note">Every win also drops raw ingredients for your selected skill — 2 · 4 · 8 · 16 · 40 by tier, multiplied by your bet multiplier (×10 bet = 10× loot) — plus bonus 🪙 coins. Bigger bet = more loot. Items are never lost, only XP is ever staked.</div>
+      <div class="help-note">Every win also drops raw ingredients for your selected skill — about 1 per 100 XP bet (bonus rounds ~1 per 40), multiplied by Loot Doubler and blessings. Bigger bet = more loot. Items are never lost, only XP is ever staked.</div>
+    </div>
+
+    <div class="help-section">
+      <div class="hs-title">🐾 COLLECTED PETS</div>
+      <div class="help-note">Gain XP in any skill — by training, slot wins, AFK, offline, or consuming — and there's a 0.1% chance per XP grant to discover that skill's pet. Each pet you own adds +5% XP and +5% loot across the board, forever. Collect all 23 for a permanent +115% to everything you do. Track your collection on the Pack tab.</div>
+    </div>
+
+    <div class="help-section">
+      <div class="hs-title">✨ BLESSING POOL (SHOP)</div>
+      <div class="help-note">Once in roughly 250 spins a ✨ lands on the reels — a pure GIFT on top of your spin, never the payout. Pick ONE of three random blessings drawn from your pool: the pool always includes the three free UNCOMMON gifts, and every RARE / EPIC / LEGENDARY you unlock in the Shop joins it too. An unlocked blessing <i>may</i> show up in the 3-choice window — it's a chance, not a guarantee. Gifts are timed (90s–3 min), one active at a time; on auto-spin you have 10 seconds to choose before it slips away.</div>
     </div>
 
     <div class="help-section">
@@ -255,8 +312,8 @@
       <ul class="help-list">
         <li><b>Train slow</b> on the Train tab — it auto-trains while the tab is open and every tap adds 1 tick. Actions earn XP, coins, and materials.</li>
         <li><b>Auto-cycle</b> — when your selected method runs out of supplies, training cascades to the highest method that still has supplies (on the Train tab, the AFK engine, and offline earnings) instead of stalling.</li>
-        <li><b>Gamble fast</b> on the Slots — tap anywhere on the screen to spin. Stake XP in one skill: win more XP, or lose it (a skill can never drop below level 1).</li>
-        <li><b>Zones</b> unlock free at total-level breakpoints. Higher zones unlock bigger multipliers (up to ×10) and bigger max bets (up to 25,000 XP).</li>
+        <li><b>Gamble fast</b> on the Slots — tap the reels to spin (tap the SPIN button, or the reels themselves). Stake XP in one skill: win more XP, or lose it (a skill can never drop below level 1).</li>
+        <li><b>Zones</b> unlock free at total-level breakpoints. Higher zones raise your base max bet (up to 25,000 XP) — and your personal max bet is tied to YOU, never a zone.</li>
         <li><b>Consume</b> finished goods from the Pack to bank an XP refund across their whole chain — 1/10 of production XP, or 1/5 with Big Appetite. CONSUME ALL banks everything at once.</li>
         <li><b>Shop</b> boosts are timed and stackable — buy the same boost again to extend its timer: better odds, fatter payouts, double loot, an XP shield, faster actions, an XP surge, and a bigger appetite. Active buffs cap at 1h; Night Shift (AFK training) stacks up to 8h.</li>
         <li><b>Daily bonus</b> — claim once a day in the Shop. Consecutive days build your streak: 100 🪙 per streak day, up to 500 🪙.</li>
@@ -268,9 +325,21 @@
     </div>
 
     <div class="help-section">
+      <div class="hs-title">🏆 ACHIEVEMENTS</div>
+      <div id="help-achieve" class="help-achieve"></div>
+      <div class="help-note">Milestones pay out one-time 🪙 rewards the moment you cross them: crafted items, bets placed, total winnings, and total XP gambled. Unlocks are permanent.</div>
+    </div>
+
+    <div class="help-section">
       <div class="hs-title">YOUR RECORD</div>
       <div id="help-stats" class="help-stats"></div>
       <div class="help-note">Lifetime stats — spins, biggest wins and losses, actions trained, and how often the coin falls your way.</div>
+    </div>
+
+    <div class="help-section help-reset">
+      <div class="hs-title">☄ LEGEND / RESET</div>
+      <div class="help-note">Reached the end? Reach <b>99 in every skill</b> and you'll be offered the chance to become a star. Resetting is a <b>total, permanent wipe</b> — skills, pack, coins, shop unlocks, pets and capes all go. Your <b>lifetime stats, achievements and LEGEND mark</b> survive, and once earned from an all-99 reset your machine re-skins from gold to the celestial palette. You can reset at any time from here.</div>
+      <button id="btn-reset" class="reset-btn">☄ RESET MY ACCOUNT</button>
     </div>
   </main>
 
@@ -279,6 +348,7 @@
        collapsed so the game itself is the hero; tap the bar (or the ▲) to open it. -->
   <div id="skill-grid-wrap">
     <button id="sg-toggle" class="sg-toggle" aria-expanded="true" title="Show / hide skills">
+      <span class="sg-progress" aria-hidden="true"><span class="sg-progress-fill" id="sg-progress-fill"></span></span>
       <span class="sg-t-label">SKILLS</span>
       <span class="sg-t-sel" id="sg-selected"></span>
       <span class="sg-t-total" id="sg-total">Σ 0</span>
@@ -303,6 +373,7 @@
     <div class="xp-levels"><span id="xp-pop-lvl">1</span> <span class="xp-dash">→</span> <span id="xp-pop-next">2</span></div>
     <div class="xp-bar"><div class="xp-fill" id="xp-pop-fill"></div></div>
     <div class="xp-nums"><span id="xp-pop-cur">0 XP</span><span id="xp-pop-need">83 XP</span></div>
+    <div id="xp-pop-mastered" class="xp-mastered hidden">🧣 MASTERED — XP locked at 99 · +1% slot winnings</div>
     <button id="xp-pop-train" class="xp-train-btn">⚒ GO TRAIN NOW</button>
   </div>
 
@@ -339,6 +410,65 @@
 <div id="particles"></div>
 <div id="screen-flash" aria-hidden="true"></div>
 
+<!-- ======================= PET DISCOVERED BANNER (rarest moment in the game) ======================= -->
+<div id="pet-banner" class="pet-banner hidden" aria-live="polite">
+  <div class="pb-card">
+    <div class="pb-paws">🐾&ensp;🐾&ensp;🐾</div>
+    <div class="pb-icon" id="pb-icon">🐶</div>
+    <div class="pb-title">PET DISCOVERED</div>
+    <div class="pb-name" id="pb-name">—</div>
+    <div class="pb-skill" id="pb-skill">companion</div>
+    <div class="pb-bonus" id="pb-bonus">+5% XP &amp; loot — forever</div>
+    <div class="pb-note">Your new companion bonds with every action you take.</div>
+  </div>
+</div>
+
+<!-- ======================= MASTER 99 BANNER (the biggest moment in the game) ======================= -->
+<div id="master99-banner" class="master99-banner hidden" aria-live="polite">
+  <div class="m99-card">
+    <div class="m99-rays"></div>
+    <div class="m99-crown">👑</div>
+    <div class="m99-icon">⛏️</div>
+    <div class="m99-title">SKILL MASTERED</div>
+    <div class="m99-name">Mining · MASTER 99</div>
+    <div class="m99-bonus">Cape earned — +1% slot winnings (1/23)</div>
+    <div class="m99-bounty">+100,000 🪙 mastery bounty · XP locked at 99</div>
+    <div class="m99-note">This skill can no longer lose XP. Your cape follows you on every spin.</div>
+  </div>
+</div>
+
+<!-- ======================= LEGEND PROMPT (all-99: "become a star") ======================= -->
+<div id="legend-modal" class="legend-modal hidden" role="dialog" aria-modal="true" aria-label="Become a star">
+  <div class="lg-backdrop"></div>
+  <div class="lg-card">
+    <div class="lg-stars">✦&nbsp;&nbsp;✧&nbsp;&nbsp;✦</div>
+    <div class="lg-crown">🌟</div>
+    <div class="lg-title">YOU ARE A TRUE LEGEND</div>
+    <div class="lg-msg">Legend's never die — they live on amongst the stars. Become a star and play again?</div>
+    <div class="lg-actions">
+      <button id="lg-yes" class="lg-btn lg-yes">✦ YES, RESET MY PROGRESS</button>
+      <button id="lg-no" class="lg-btn lg-no">No, not right now</button>
+    </div>
+    <div class="lg-note">Resetting is permanent — skills, pack, coins, upgrades and collections are wiped. Your <b>lifetime stats, achievements and LEGEND mark</b> survive forever, and your machine re-skins from gold to the stars.</div>
+  </div>
+</div>
+
+<!-- ======================= RESET CONFIRM (Help tab: double-confirm wipe) ======================= -->
+<div id="reset-modal" class="reset-modal hidden" role="dialog" aria-modal="true" aria-label="Reset account">
+  <div class="rs-backdrop"></div>
+  <div class="rs-card">
+    <div class="rs-ico">☄</div>
+    <div class="rs-title">RESET ACCOUNT</div>
+    <div id="rs-msg" class="rs-msg">Why stop now? You never truly quit, you just take breaks.</div>
+    <div class="rs-warn">This is a <b>total wipe</b> — skills, pack, coins, shop unlocks, pets and capes all go. There is <b>no going back</b> and no undo.</div>
+    <div class="rs-keep">Kept forever: your lifetime stats, achievements, and the LEGEND mark.</div>
+    <div class="rs-actions">
+      <button id="rs-confirm" class="rs-btn rs-confirm">RESET — NO GOING BACK</button>
+      <button id="rs-cancel" class="rs-btn rs-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
 <!-- ======================= WELCOME BACK (offline earnings) ======================= -->
 <div id="welcome-modal" class="welcome-modal hidden">
   <div class="wb-card">
@@ -355,6 +485,36 @@
     </div>
     <div class="wb-note">Offline training grinds your last trained skill while you're away — at half speed (2× the ticks: a 5-tick action takes 10), so it's a proper overnight run, capped at 8 hours / 500 actions. It earns XP, items, and coins for your last trained skill. Your AFK grind also keeps working in-session whenever you go idle.</div>
     <button id="wb-collect" class="wb-collect">COLLECT</button>
+  </div>
+</div>
+
+<!-- ======================= BONUS ROUND (3 🎁 gifts → the pinwheel) ======================= -->
+<div id="bonus-modal" class="bonus-modal hidden" role="dialog" aria-modal="true" aria-label="Bonus round">
+  <div class="bm-backdrop"></div>
+  <div class="bm-card">
+    <div class="bm-gifts">🎁 🎁 🎁</div>
+    <div class="bm-title">BONUS ROUND</div>
+    <div class="bm-sub" id="bm-sub">CLASSIC — the wheel pays × your bet</div>
+    <div class="bm-wheel-wrap">
+      <div class="bm-pointer" aria-hidden="true">▼</div>
+      <div class="bm-wheel" id="bm-wheel"></div>
+    </div>
+    <button id="bm-spin" class="bm-spin">SPIN THE WHEEL</button>
+    <div class="bm-note">tap the wheel to spin · tap again to land it fast</div>
+  </div>
+</div>
+
+<!-- ======================= BLESSING (✨ roguelite → pick ONE of 3) ======================= -->
+<div id="bless-modal" class="bless-modal hidden" role="dialog" aria-modal="true" aria-label="Blessing">
+  <div class="bl-backdrop"></div>
+  <div class="bl-card">
+    <div class="bl-gift">✨ ✨ ✨</div>
+    <div class="bl-title">BLESSING</div>
+    <div class="bl-sub" id="bl-sub">The reels blessed you — choose ONE gift</div>
+    <div class="bl-timer" id="bl-timer"><div class="bl-timer-fill" id="bl-timer-fill"></div></div>
+    <div class="bl-choices" id="bless-choices"></div>
+    <button id="bl-close" class="bl-close">LET IT SLIP AWAY</button>
+    <div class="bl-note">Pick one gift. While a gift is active, the blessing can’t roll again.</div>
   </div>
 </div>
 

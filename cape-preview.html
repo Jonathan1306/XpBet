@@ -1,0 +1,101 @@
+<!doctype html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Master 99 — preview</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  body{background:#0a0f14;color:#e8e4d8;font-family:system-ui,sans-serif;padding:24px 16px 80px;max-width:520px;margin:0 auto;}
+  h1{font-size:18px;letter-spacing:.02em;}
+  p.hint{font-size:13px;color:#b9ad8a;line-height:1.5;}
+  button.again{margin-top:14px;padding:10px 18px;border-radius:12px;border:1px solid rgba(245,197,66,.5);
+    background:rgba(245,197,66,.12);color:#ffe9a8;font-weight:700;font-size:14px;cursor:pointer;}
+  section{margin-top:26px;}
+  h2{font-size:12px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;margin-bottom:10px;}
+  .pop-demo{background:rgba(18,22,38,.97);border:1.5px solid var(--gold-deep);border-radius:14px;padding:12px 14px;max-width:340px;}
+  .pop-demo.mastered{border-color:var(--gold);box-shadow:0 -8px 40px rgba(0,0,0,.7),0 0 30px rgba(245,197,66,.45);}
+  .sg-demo{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;}
+</style>
+</head>
+<body>
+  <div id="confetti"></div>
+  <div id="particles"></div>
+  <h1>🧣 Master 99 — cape moment preview</h1>
+  <p class="hint">Exact banner the game plays when a skill first hits level 99 (icon/name/bounty swap to the
+  real skill in-game). Below: the gold MASTERED pill on the skill nameplate and the cape board cell states.</p>
+  <button class="again" id="again">Play the moment</button>
+
+  <section>
+    <h2>Nameplate — mastered state</h2>
+    <div class="pop-demo mastered" id="xp-pop">
+      <div class="xp-skill">Mining</div>
+      <div class="xp-levels"><span>99</span> <span class="xp-dash">→</span> <span>MAX</span></div>
+      <div class="xp-bar"><div class="xp-fill" style="width:100%"></div></div>
+      <div class="xp-nums"><span>13,034,431 XP</span><span>Maxed out</span></div>
+      <div id="xp-pop-mastered" class="xp-mastered">🧣 MASTERED — XP locked at 99 · +1% slot winnings</div>
+      <button class="xp-train-btn">⚒ GO TRAIN NOW</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Cape board — owned vs locked</h2>
+    <div class="cape-grid">
+      <div class="cape-cell owned"><span class="cape-ico">🧣</span><span class="cape-name">Mining</span><span class="cape-tag">MASTERED</span></div>
+      <div class="cape-cell owned"><span class="cape-ico">🧣</span><span class="cape-name">Fishing</span><span class="cape-tag">MASTERED</span></div>
+      <div class="cape-cell locked"><span class="cape-ico">🧣</span><span class="cape-name">Smithing</span><span class="cape-tag">Lv 99</span></div>
+      <div class="cape-cell locked"><span class="cape-ico">🧣</span><span class="cape-name">Cooking</span><span class="cape-tag">Lv 99</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Skill grid — mastered cell</h2>
+    <div class="sg-demo">
+      <div class="sg-cell mastered"><span class="sg-cape">🧣</span><span class="sc-icon">⛏</span><span class="sc-name">Mining</span><span class="sc-lvl">99</span></div>
+      <div class="sg-cell"><span class="sc-icon">🎣</span><span class="sc-name">Fishing</span><span class="sc-lvl">42</span></div>
+      <div class="sg-cell"><span class="sc-icon">🔥</span><span class="sc-name">Cooking</span><span class="sc-lvl">37</span></div>
+      <div class="sg-cell total"><span class="sc-icon">Σ</span><span class="sc-name">Total</span><span class="sc-lvl">178</span></div>
+    </div>
+  </section>
+
+  <!-- Exact in-game banner markup (game.js master99Banner() fills the ids) -->
+  <div id="master99-banner" class="master99-banner hidden" aria-live="polite">
+    <div class="m99-card">
+      <div class="m99-rays"></div>
+      <div class="m99-crown">👑</div>
+      <div class="m99-icon">⛏️</div>
+      <div class="m99-title">SKILL MASTERED</div>
+      <div class="m99-name">Mining · MASTER 99</div>
+      <div class="m99-bonus">Cape earned — +1% slot winnings (1/23)</div>
+      <div class="m99-bounty">+100,000 🪙 mastery bounty · XP locked at 99</div>
+      <div class="m99-note">This skill can no longer lose XP. Your cape follows you on every spin.</div>
+    </div>
+  </div>
+
+<script>
+  const banner = document.getElementById('master99-banner');
+  function play() {
+    // gold coin rain + confetti, mirroring celebrate99()
+    const box = document.getElementById('confetti');
+    for (let i = 0; i < 46; i++) {
+      const p = document.createElement('div');
+      p.className = 'coin-piece';
+      p.textContent = '🪙';
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.animationDuration = (1.3 + Math.random() * 1.1) + 's';
+      p.style.animationDelay = (Math.random() * .5) + 's';
+      box.appendChild(p);
+      setTimeout(() => p.remove(), 3200);
+    }
+    banner.classList.remove('hidden');
+    void banner.offsetWidth;
+    banner.classList.add('show');
+    clearTimeout(play._t);
+    play._t = setTimeout(() => {
+      banner.classList.remove('show');
+      setTimeout(() => banner.classList.add('hidden'), 700);
+    }, 5200);
+  }
+  setTimeout(play, 300);
+  document.getElementById('again').addEventListener('click', play);
+</script>
+</body></html>
