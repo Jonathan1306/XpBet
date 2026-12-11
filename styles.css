@@ -122,10 +122,21 @@ input{font-family:inherit;}
   background:linear-gradient(135deg,rgba(245,197,66,.12),rgba(245,197,66,.04));
   border:1px solid rgba(245,197,66,.35);
 }
-.zone-chip.right{align-items:flex-end;}
-.zone-chip-label{font-size:9px;letter-spacing:.12em;color:var(--dim);font-weight:800;}
-.zone-chip-name{font-family:'Cinzel',serif;font-size:15px;font-weight:700;color:var(--gold2);}
-.zone-chip-val{font-size:14px;font-weight:800;color:var(--text);}
+.zone-chip.right{align-items:center;justify-content:center;text-align:center;}
+/* Both zone-strip chips share the same label/value scale so they read at equal
+   visual weight and neither text ever overflows its half of the row. */
+.zone-chip-label{
+  font-size:9px;letter-spacing:.12em;color:var(--dim);font-weight:800;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+}
+.zone-chip-name{
+  font-family:'Cinzel',serif;font-size:14px;font-weight:700;color:var(--gold2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+}
+.zone-chip-val{
+  font-size:14px;font-weight:800;color:var(--text);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+}
 /* the MAX BET chip is a real, clearly-tappable BUTTON (one tap = bet goes to max) */
 button.zone-chip{
   border:1px solid rgba(245,197,66,.55);cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent;
@@ -135,11 +146,12 @@ button.zone-chip{
 }
 button.zone-chip .zone-chip-label{
   color:var(--gold2);background:rgba(245,197,66,.22);
-  padding:1px 7px;border-radius:20px;display:inline-block;margin-bottom:2px;
+  padding:1px 8px;border-radius:20px;display:inline-block;margin-bottom:2px;
   text-shadow:0 1px 2px rgba(0,0,0,.4);
+  max-width:100%;
 }
-button.zone-chip .zone-chip-val{color:var(--gold2);font-family:'Cinzel',serif;}
-button.zone-chip{position:relative;}
+button.zone-chip .zone-chip-val{color:var(--gold2);font-family:'Cinzel',serif;font-size:14px;letter-spacing:.02em;}
+button.zone-chip{position:relative;min-width:0;} /* min-width:0 so it shares space 50/50 with the zone picker */
 button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,66,.3);}
 
 /* ZONE PICKER — the “YOU ARE IN” chip opens a list of ALL zones (locked ones visible, not enterable) */
@@ -476,21 +488,54 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 .odds-note b{color:#e7c56b;font-weight:800;}
 
 /* ================= TRAIN TAB ================= */
-.train-head{padding:2px 2px 0;}
-.train-title{font-family:'Cinzel',serif;font-size:18px;font-weight:900;letter-spacing:.16em;color:var(--gold2);}
-.train-sub{font-size:12px;color:var(--dim);margin-top:4px;font-weight:600;}
+#tab-train{gap:10px;position:relative;}
+.train-head{padding:2px 2px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.train-head-main{min-width:0;flex:1;}
+.train-title{font-family:'Cinzel',serif;font-size:17px;font-weight:900;letter-spacing:.16em;color:var(--gold2);}
+.train-sub{font-size:11.5px;color:var(--dim);margin-top:4px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 /* live XP readout inside the Train-tab skill line */
 .train-sub .tl-name{color:var(--text);font-weight:800;}
-.train-sub .tl-xp{color:var(--gold2);font-weight:900;font-size:13px;font-family:'Cinzel',serif;letter-spacing:.02em;}
+.train-sub .tl-xp{color:var(--gold2);font-weight:900;font-size:12.5px;font-family:'Cinzel',serif;letter-spacing:.02em;}
 .train-sub .tl-xp::before{content:'✦ ';font-size:9px;opacity:.75;}
-.method-panel{
-  background:var(--panel);border:1px solid var(--line);border-radius:14px;
-  padding:10px 12px;
+/* SELECTED METHOD — a single tappable pill (the dropdown trigger). Always shows the
+   active method + its XP/tick reward so it's one glance away from the button. */
+.method-pill{
+  display:flex;align-items:center;gap:9px;width:100%;
+  padding:9px 12px;border-radius:12px;text-align:left;
+  background:var(--panel);border:1.5px solid var(--line);
+  transition:border-color .15s, box-shadow .15s;
 }
-.method-panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
-.mp-label{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:var(--dim);}
-.mp-req{font-size:10px;font-weight:700;color:var(--dim2);}
-.method-list{display:flex;flex-direction:column;gap:6px;max-height:224px;overflow-y:auto;}
+.method-pill:active{transform:scale(.99);}
+.method-pill[aria-expanded="true"]{border-color:var(--gold);box-shadow:0 0 14px rgba(245,197,66,.22);}
+.mp-ico{font-size:18px;flex:0 0 auto;}
+.ms-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
+.ms-label{font-size:8px;font-weight:800;letter-spacing:.14em;color:var(--dim);}
+.ms-name{font-size:13px;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ms-req{flex:0 0 auto;font-size:9.5px;font-weight:800;color:var(--dim2);white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis;}
+.ms-caret{flex:0 0 auto;color:var(--dim);font-size:12px;transition:transform .18s;}
+.method-pill[aria-expanded="true"] .ms-caret{transform:rotate(180deg);color:var(--gold2);}
+/* method picker (dropdown) — overlays the train tab; the list scrolls inside a card */
+.method-drop{
+  position:absolute;inset:0;z-index:75;
+  background:rgba(8,10,18,.62);backdrop-filter:blur(2px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px 16px;
+  animation:mdIn .16s ease-out;
+}
+.method-drop.hidden{display:none;}
+@keyframes mdIn{from{opacity:0;}to{opacity:1;}}
+.method-pick{
+  width:min(360px,92vw);
+  background:var(--panel2);border:1.5px solid var(--line2);border-radius:16px;
+  box-shadow:0 20px 60px rgba(0,0,0,.6);
+  padding:12px 12px 14px;
+  animation:mpIn .18s cubic-bezier(.2,1.3,.4,1);
+}
+@keyframes mpIn{from{opacity:0;transform:translateY(10px) scale(.98);}to{opacity:1;transform:none;}}
+.mp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;padding:0 2px;}
+.mp-title{font-size:11px;font-weight:900;letter-spacing:.14em;color:var(--gold2);}
+.mp-skill{font-size:10px;font-weight:800;color:var(--dim);}
+.method-list{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow-y:auto;padding:1px;}
 .method-list::-webkit-scrollbar{width:0;}
 .method{
   display:flex;align-items:center;gap:10px;
@@ -597,9 +642,12 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 .pv-bonus .pv-name{color:var(--gold2);}
 .pv-bonus .pv-net{color:var(--gold2);font-size:10.5px;}
 
-.action-area{
-  display:flex;flex-direction:column;align-items:center;gap:10px;
-  padding:8px 0 2px;
+/* ACTION STAGE — the tap-to-train button is anchored dead-centre of the available
+   space (flex:1 + justify-content:center). It never shifts vertically, so the finger
+   always lands in the same spot. */
+.action-stage{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  padding:6px 0;min-height:0;width:100%;
 }
 #action-wrap{position:relative;width:200px;height:200px;border-radius:50%;-webkit-tap-highlight-color:transparent;}
 /* the tap glow lives on a circular pseudo-ring so it can NEVER read as a square
@@ -647,20 +695,18 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 .ab-name{font-size:13px;font-weight:800;letter-spacing:.05em;}
 .ab-hint{font-size:9.5px;color:var(--dim);font-weight:700;letter-spacing:.05em;text-transform:uppercase;}
 .action-status{font-size:11px;color:var(--dim);font-weight:600;text-align:center;}
-/* TAP STREAK — the live consecutive-click counter sitting right next to the
-   train button (same chain as the combo meter: +1 per tap, rolls off when idle). */
-.action-row{display:flex;align-items:center;justify-content:center;gap:14px;width:100%;}
+/* TAP STREAK — pinned to the top-right of the Train tab (moved OFF the button so the
+   button stays dead-centre). Compact pill that still heats up cold→…→INFERNO. */
 .tap-streak{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
-  min-width:78px;padding:10px 8px;border-radius:14px;
+  flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  min-width:56px;padding:6px 8px;border-radius:12px;
   background:var(--panel);border:1.5px solid var(--line);
-  opacity:.5;transition:opacity .25s,border-color .25s,box-shadow .25s,background .25s,transform .2s;
+  opacity:.55;transition:opacity .25s,border-color .25s,box-shadow .25s,background .25s,transform .2s;
 }
-.ts-flame{font-size:17px;line-height:1;filter:grayscale(1) opacity(.45);transition:filter .2s,transform .2s;}
-.ts-num{font-family:'Cinzel',serif;font-size:27px;font-weight:900;line-height:1;color:var(--text);}
+.ts-flame{font-size:13px;line-height:1;filter:grayscale(1) opacity(.45);transition:filter .2s,transform .2s;}
+.ts-num{font-family:'Cinzel',serif;font-size:19px;font-weight:900;line-height:1;color:var(--text);}
 .ts-num.pop{animation:tsPop .22s cubic-bezier(.2,1.6,.4,1);}
-.ts-label{font-size:8px;font-weight:900;letter-spacing:.12em;color:var(--dim);white-space:nowrap;}
-.ts-bonus{font-size:9px;font-weight:900;color:var(--dim);white-space:nowrap;}
+.ts-bonus{font-size:8px;font-weight:800;color:var(--dim);white-space:nowrap;max-width:62px;overflow:hidden;text-overflow:ellipsis;}
 /* heat scale: cold (idle) → warm (1-9) → hot (10-24) → blaze (25-49) → INFERNO (50+) */
 .tap-streak.warm{opacity:.9;border-color:rgba(255,159,67,.42);box-shadow:0 0 10px rgba(255,159,67,.18);}
 .tap-streak.warm .ts-flame{filter:grayscale(.35) opacity(.85);}
@@ -672,7 +718,6 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 .tap-streak.blaze{opacity:1;border-color:rgba(255,93,108,.72);box-shadow:0 0 22px rgba(255,93,108,.42);}
 .tap-streak.blaze .ts-flame{filter:none;transform:scale(1.12);animation:tsFlick .8s ease-in-out infinite;}
 .tap-streak.blaze .ts-num{color:#ff7a5c;text-shadow:0 0 14px rgba(255,93,108,.85);}
-.tap-streak.blaze .ts-label{color:#ffb2a0;}
 .tap-streak.blaze .ts-bonus{color:#ff9f8a;}
 .tap-streak.inferno{
   opacity:1;border-color:#ff5d2e;
@@ -681,7 +726,6 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 }
 .tap-streak.inferno .ts-flame{filter:none;transform:scale(1.4);animation:tsFlick .5s ease-in-out infinite;}
 .tap-streak.inferno .ts-num{color:var(--gold2);font-size:34px;text-shadow:0 0 16px rgba(255,120,50,.95),0 0 32px rgba(255,60,30,.6);}
-.tap-streak.inferno .ts-label{color:#ffd9b0;}
 .tap-streak.inferno .ts-bonus{color:var(--gold2);}
 /* “every 50 taps” milestone pulse (pairs with the haptic buzz) */
 .tap-streak.ts-burst{animation:tsBurst .5s ease-out;}
@@ -1318,7 +1362,6 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
   .sg-cell .sc-name{font-size:8px;}
   .sg-cell .sc-lvl{font-size:10.5px;}
   .result-banner{min-height:84px;}
-  .action-row{gap:8px;}
   .tap-streak{min-width:64px;padding:8px 6px;}
   .ts-num{font-size:23px;}
   .tap-streak.inferno .ts-num{font-size:28px;}

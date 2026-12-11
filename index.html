@@ -174,49 +174,62 @@
   <!-- ======================= TAB 2 : TRAIN ======================= -->
   <main id="tab-train" class="tab hidden">
     <div class="train-head">
-      <div class="train-title">SLOW TRAINING</div>
-      <div class="train-sub" id="train-skill-line">Tap a skill below to select it</div>
+      <div class="train-head-main">
+        <div class="train-title">SLOW TRAINING</div>
+        <div class="train-sub" id="train-skill-line">Tap a skill below to select it</div>
+      </div>
+      <!-- TAP STREAK — moved OFF the button and pinned top-right so it's always visible
+           while the training button stays dead-centre. +1 per tap, rolls off when idle. -->
+      <div id="tap-streak" class="tap-streak">
+        <div class="ts-flame">🔥</div>
+        <div class="ts-num" id="ts-num">0</div>
+        <div class="ts-bonus" id="ts-bonus">tap to build</div>
+      </div>
     </div>
 
     <!-- AFK badge — lights up when the away-grind (half speed) takes over -->
     <div id="afk-badge" class="afk-badge hidden"></div>
 
-    <div class="method-panel">
-      <div class="method-panel-head">
-        <span class="mp-label">TRAINING METHOD</span>
-        <span class="mp-req" id="mp-req"></span>
-      </div>
-      <div class="method-list" id="method-list"></div>
-    </div>
+    <!-- SELECTED METHOD — one line. Tap it to open the method picker (a dropdown that
+         closes the moment you choose, so the button never moves). -->
+    <button id="method-pill" class="method-pill" type="button" aria-expanded="false">
+      <span class="mp-ico">⚒</span>
+      <span class="ms-body">
+        <span class="ms-label">TRAINING METHOD</span>
+        <span class="ms-name" id="ms-name">Choose a method</span>
+      </span>
+      <span class="ms-req" id="mp-req"></span>
+      <span class="ms-caret" aria-hidden="true">▾</span>
+    </button>
 
-    <div class="action-area">
-      <div class="action-row">
-        <div id="action-wrap">
-          <svg id="ring" viewBox="0 0 200 200">
-            <circle class="ring-bg" cx="100" cy="100" r="92"></circle>
-            <circle id="ring-fg" class="ring-fg" cx="100" cy="100" r="92"></circle>
-          </svg>
-          <button id="btn-action" class="action-btn">
-            <span class="ab-icon" id="ab-icon">⛏</span>
-            <span class="ab-name" id="ab-name">Mining</span>
-            <span class="ab-hint" id="ab-hint">Tap to speed up</span>
-          </button>
-        </div>
-        <!-- TAP STREAK — the live consecutive-click counter right next to the button.
-             +1 on every tap, grants bonus XP, rolls off while idle (same chain as the combo meter). -->
-        <div id="tap-streak" class="tap-streak">
-          <div class="ts-flame">🔥</div>
-          <div class="ts-num" id="ts-num">0</div>
-          <div class="ts-label">TAP STREAK</div>
-          <div class="ts-bonus" id="ts-bonus">tap to build</div>
-        </div>
+    <!-- ACTION STAGE — the tap-to-train button is anchored dead-centre of the available
+         screen (flex:1 + centered). It never shifts vertically, no matter the method
+         picker or streak state. -->
+    <div class="action-stage">
+      <div id="action-wrap">
+        <svg id="ring" viewBox="0 0 200 200">
+          <circle class="ring-bg" cx="100" cy="100" r="92"></circle>
+          <circle id="ring-fg" class="ring-fg" cx="100" cy="100" r="92"></circle>
+        </svg>
+        <button id="btn-action" class="action-btn">
+          <span class="ab-icon" id="ab-icon">⛏</span>
+          <span class="ab-name" id="ab-name">Mining</span>
+          <span class="ab-hint" id="ab-hint">Tap to speed up</span>
+        </button>
       </div>
       <div class="action-status" id="action-status">Auto-trains while this tab is open · pauses when you leave · every tap adds 1 tick</div>
-      <!-- COMBO meter — fast taps chain bonus XP onto finished actions; the chain persists through completions and stays -->
+      <!-- COMBO meter — fast taps chain bonus XP onto finished actions; persists through completions -->
       <div id="combo-meter" class="combo-meter"></div>
+      <div class="gain-log" id="gain-log"></div>
     </div>
 
-    <div class="gain-log" id="gain-log"></div>
+    <!-- METHOD PICKER (dropdown) — overlays the screen; closes on selection or an outside tap -->
+    <div id="method-drop" class="method-drop hidden">
+      <div class="method-pick">
+        <div class="mp-head"><span class="mp-title">CHOOSE A METHOD</span><span class="mp-skill" id="mp-skill"></span></div>
+        <div class="method-list" id="method-list"></div>
+      </div>
+    </div>
   </main>
 
   <!-- ======================= TAB 3 : ZONES ======================= -->

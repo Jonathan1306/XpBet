@@ -71,7 +71,7 @@ const CONFIG = {
     { id: 'b_wild',      tier: 'RARE',      icon: '🃏', price: 20000,  dur: 90000,  name: 'WILD MASTERY',      desc: 'WILDs complete your winning combos far more often · 90s' },
     { id: 'b_pot',       tier: 'RARE',      icon: '👑', price: 25000,  dur: 180000, name: 'POT SURGE',         desc: 'The FORTUNE pot pays ×3 when your JACKPOT lands · 3 min' },
     // EPIC
-    { id: 'b_double',    tier: 'EPIC',      icon: '⚖️', price: 60000,  dur: 120000, name: 'DOUBLE DOOR',       desc: 'MINI, MINOR & MAJOR payouts doubled · 2 min' },
+    { id: 'b_double',    tier: 'EPIC',      icon: '⚖️', price: 60000,  dur: 120000, name: 'DOUBLE DOOR',       desc: 'BASIC, MINOR & MAJOR payouts doubled · 2 min' },
     { id: 'b_geyser',    tier: 'EPIC',      icon: '⛲', price: 70000,  dur: 120000, name: 'COIN GEYSER',       desc: 'Every coin you earn is ×4 · 2 min' },
     // LEGENDARY
     { id: 'b_tornado',   tier: 'LEGENDARY', icon: '🌪', price: 250000, dur: 180000, name: 'BLESSING TORNADO',  desc: 'ALL 16 paylines lit + payouts ×2 + loot ×2 + WILD mastery · 3 min' },
@@ -127,12 +127,16 @@ const CONFIG = {
      Verified by exact enumeration + Monte-Carlo: RTP 0.90–0.95 for every
      machine × every line count (see the slot-sim section of test.js).
      ============================================================ */
-  FREQ: [168, 152, 140, 126, 92, 84, 70, 60, 42, 42, 30, 50, 13], // cherry,orange,lemon,grapes,watermelon,bell,star,tophat,bag,seven,crown,wild,scat
+  FREQ: [190, 165, 150, 135, 92, 84, 70, 60, 30, 30, 16, 30, 13], // cherry,orange,lemon,grapes,watermelon,bell,star,tophat,bag,seven,crown,wild,scat
+  // Rarity pass (2026-12): the big faces (bag/seven/crown/wild) were cut ~30-50%
+  // so MEGA/JACKPOT land far less often, while low fruits got HEAVIER so plain
+  // fruit wins stay the normal, expected case. RTP re-verified in the 0.90-0.95
+  // band for every machine × line count (test.js slot-sim section).
   // Per-line paytable, in BET-PER-LINE units. `low` fruits pay on 2/3/4-of;
   // every other class pays on 3/4-of. 4-of-a-kind crown = the JACKPOT.
   PAYTABLE: {
-    low:   [3, 10, 24],   // [2-of, 3-of, 4-of]
-    mid:   [20, 60],      // [3-of, 4-of]
+    low:   [4, 12, 28],   // [2-of, 3-of, 4-of]
+    mid:   [24, 70],      // [3-of, 4-of]
     high:  [48, 144],     // [3-of, 4-of]
     crown: [144, 720],    // [3-of, 4-of]  ← 4-of crown = JACKPOT
     wild:  [80, 480],     // [3-of, 4-of]
@@ -1193,7 +1197,11 @@ function evaluateGrid(grid, count) {
 /* Tier naming for FX + the tier-targeted blessings (b_double / b_bloodline).
    Priority: BONUS (scatter) > JACKPOT (crown 4-of) > MEGA > MAJOR > MINOR >
    MINI > LOSS. A crown 3-of reads as MAJOR (pays 144); a crown 4-of is the
-   JACKPOT (pays 720). */
+   JACKPOT (pays 720).
+   NOTE: "MINI" is the INTERNAL name for a regular fruit win (low-fruit 3/4-of).
+   Players see it as a plain "WIN" — it is NOT one of the named JACKPOT tiers
+   (MINOR/MAJOR/MEGA/JACKPOT). Never rename the keys below: boostedPay(), the
+   blessings and test.js all key off them. */
 const TIER_RANK = { LOSS: 0, MINI: 1, MINOR: 2, MAJOR: 3, MEGA: 4, JACKPOT: 5 };
 function tierForLine(base, run) {
   const cls = SYMBOL_CLASS[base];
@@ -2736,7 +2744,7 @@ function setTab(id) {
   // Tab-scoped popovers: the skill nameplate lives ONLY on the Train tab and the
   // achievement detail ONLY on the Help tab. Leaving either tab dismisses it so it
   // never lingers over another screen (mirrors the "nameplate only on Train tab" rule).
-  if (id !== 'train') { const p = $('#xp-pop'); if (p) { clearTimeout(xpTimer); p.classList.add('hidden'); } }
+  if (id !== 'train') { const p = $('#xp-pop'); if (p) { clearTimeout(xpTimer); p.classList.add('hidden'); } if (typeof closeMethodDrop === 'function') closeMethodDrop(); }
   if (id !== 'help' && typeof hideAchPop === 'function') hideAchPop();
   renderGrid();
 }
@@ -3047,6 +3055,19 @@ function updateRing(cur, total) {
   rg.classList.remove('done'); // every non-beat ring update kills the full-glow
   rg.style.strokeDashoffset = C * (1 - pct);
 }
+/* Method picker (dropdown) open/close — the pill toggles it; picking a method or
+   tapping outside closes it, so the centred training button never moves. */
+function openMethodDrop() {
+  const drop = $('#method-drop'), pill = $('#method-pill');
+  if (!drop) return;
+  drop.classList.remove('hidden');
+  if (pill) pill.setAttribute('aria-expanded', 'true');
+}
+function closeMethodDrop() {
+  const drop = $('#method-drop'), pill = $('#method-pill');
+  if (drop) drop.classList.add('hidden');
+  if (pill) pill.setAttribute('aria-expanded', 'false');
+}
 function renderTrain() {
   const sk = train.skill;
   const meta = sk ? SKILL_META[sk] : null;
@@ -3056,51 +3077,66 @@ function renderTrain() {
   const btn = $('#btn-action');
   btn.classList.toggle('no-skill', !sk);
   refreshTrainSkillLine();
-  // method list
+  // ---- method selector (one-line pill) + its dropdown list ----
+  const pillName = $('#ms-name');
+  const pillReq = $('#mp-req');
+  const dropSkill = $('#mp-skill');
   const list = $('#method-list');
-  list.innerHTML = '';
-  if (!sk) { list.innerHTML = '<div class="no-methods">Select a skill to see its training methods.</div>'; return; }
-  const lvl = levelFromXP(state.skills[sk].xp);
-  $('#mp-req').textContent = `${meta.name} level ${lvl}`;
-  let any = false;
-  for (const m of METHODS[sk]) {
-    const ok = m.lvl <= lvl;
-    const b = document.createElement('button');
-    b.className = 'method' + (ok ? '' : ' locked') + (train.selectedMethod === m.id ? ' selected' : '');
-    // NOT disabled: locked methods keep their ⛓ requirement chips clickable so
-    // "where do I get this?" works even on methods you haven't unlocked yet.
-    const needs = m.needs
-      ? Object.entries(m.needs).map(([id, n]) =>
-          `<span class="need-chip" data-need="${id}" title="Where do I get ${ITEMS[id].name}?">⛓ ${n}× ${ITEMS[id].name}</span>`
-        ).join(' ')
-      : '<span class="need-none">no materials</span>';
-    b.innerHTML = `
-      <span class="m-ico">${ITEMS[m.produces[0]] ? ITEMS[m.produces[0]].icon : '•'}</span>
-      <span class="m-body">
-        <span class="m-name">${m.name}</span>
-        <span class="m-stats">+${fmt(m.xp)} XP · ${m.ticks} ticks</span>
-        <span class="m-needs">${needs}</span>
-      </span>
-      <span class="m-req ${ok ? 'ok' : 'no'}">${ok ? 'READY' : 'LVL ' + m.lvl}</span>`;
-    b.addEventListener('click', () => {
-      if (!ok) return; // locked: only its ⛓ chips (stopPropagation) are interactive
-      train.selectedMethod = m.id;
-      train.progress = 0;
-      audio.click();
-      rememberTrainSelection(sk, m.id); // AFK + offline earnings follow this selection
-      renderTrain();
-    });
-    list.appendChild(b);
-    if (ok) any = true;
+  const sel = trainMethod(); // the currently-selected method (null if none)
+  if (dropSkill) dropSkill.textContent = meta ? meta.name : '';
+  if (pillName) pillName.textContent = sel ? sel.name : 'Choose a method';
+  if (pillReq) pillReq.textContent = (meta && sel)
+    ? `+${fmt(sel.xp)} XP · ${sel.ticks} ticks${sel.needs ? '' : ' · no mats'}`
+    : (meta ? 'tap to pick' : '');
+  if (!sk) {
+    if (list) list.innerHTML = '<div class="no-methods">Select a skill to see its training methods.</div>';
+    closeMethodDrop();
+    return;
   }
-  // Sourcing: tap any ⛓ requirement → see where it comes from + JUMP TO it
-  list.querySelectorAll('[data-need]').forEach(chip => {
-    chip.addEventListener('click', (e) => {
-      e.stopPropagation();
-      showSourcing(chip.dataset.need, chip);
+  const lvl = levelFromXP(state.skills[sk].xp);
+  if (list) {
+    list.innerHTML = '';
+    let any = false;
+    for (const mm of METHODS[sk]) {
+      const ok = mm.lvl <= lvl;
+      const b = document.createElement('button');
+      b.className = 'method' + (ok ? '' : ' locked') + (train.selectedMethod === mm.id ? ' selected' : '');
+      // NOT disabled: locked methods keep their ⛓ requirement chips clickable so
+      // "where do I get this?" works even on methods you haven't unlocked yet.
+      const needs = mm.needs
+        ? Object.entries(mm.needs).map(([id, n]) =>
+            `<span class="need-chip" data-need="${id}" title="Where do I get ${ITEMS[id].name}?">⛓ ${n}× ${ITEMS[id].name}</span>`
+          ).join(' ')
+        : '<span class="need-none">no materials</span>';
+      b.innerHTML = `
+        <span class="m-ico">${ITEMS[mm.produces[0]] ? ITEMS[mm.produces[0]].icon : '•'}</span>
+        <span class="m-body">
+          <span class="m-name">${mm.name}</span>
+          <span class="m-stats">+${fmt(mm.xp)} XP · ${mm.ticks} ticks</span>
+          <span class="m-needs">${needs}</span>
+        </span>
+        <span class="m-req ${ok ? 'ok' : 'no'}">${ok ? 'READY' : 'LVL ' + mm.lvl}</span>`;
+      b.addEventListener('click', () => {
+        if (!ok) return; // locked: only its ⛓ chips (stopPropagation) are interactive
+        train.selectedMethod = mm.id;
+        train.progress = 0;
+        audio.click();
+        rememberTrainSelection(sk, mm.id); // AFK + offline earnings follow this selection
+        closeMethodDrop(); // choosing a method closes the picker (button stays anchored)
+        renderTrain();
+      });
+      list.appendChild(b);
+      if (ok) any = true;
+    }
+    // Sourcing: tap any ⛓ requirement → see where it comes from + JUMP TO it
+    list.querySelectorAll('[data-need]').forEach(chip => {
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showSourcing(chip.dataset.need, chip);
+      });
     });
-  });
-  if (!any) list.innerHTML = '<div class="no-methods">No methods unlocked yet. Grind the basics on the slots to level up.</div>';
+    if (!any) list.innerHTML = '<div class="no-methods">No methods unlocked yet. Grind the basics on the slots to level up.</div>';
+  }
   // status
   const m = trainMethod();
   if (m) {
@@ -3593,14 +3629,14 @@ function renderSlots() {
     mEl.classList.toggle('legend', !!state.legend);
   }
 }
-/* JACKPOT STRIP — the five tiers you can win, each with its own icon and the value
-   it pays at your current bet-per-line (boosts + cape + luck applied).
+/* JACKPOT STRIP — the four JACKPOT tiers you can win, each with its own icon and
+   the value it pays at your current bet-per-line (boosts + cape + luck applied).
+   A plain fruit win is NOT a jackpot and is deliberately NOT listed here.
    Lives in the box the old heat-streak meter used to occupy. Values are shown WITHOUT
    running heat — heat only ever bumps BASIC wins (MINI/MINOR/MAJOR) and is kept off
    the big tiers, so the strip stays stable and the heat mechanic stays low-key. */
 const JACKPOT_TIERS = [
-  { name: 'MINI',    icon: '🥉', cls: 'jk-mini',    unit: CONFIG.PAYTABLE.low[2] },   // cherry 4-of → 24×
-  { name: 'MINOR',   icon: '🥈', cls: 'jk-minor',   unit: CONFIG.PAYTABLE.mid[1] },   // bell 4-of → 60×
+  { name: 'MINOR',   icon: '🥈', cls: 'jk-minor',   unit: CONFIG.PAYTABLE.mid[1] },   // bell 4-of → 70×
   { name: 'MAJOR',   icon: '🥇', cls: 'jk-major',   unit: Math.max(CONFIG.PAYTABLE.high[0], CONFIG.PAYTABLE.wild[0], CONFIG.PAYTABLE.crown[0]) }, // best 3-of → 144×
   { name: 'MEGA',    icon: '💎', cls: 'jk-mega',    unit: Math.max(CONFIG.PAYTABLE.high[1], CONFIG.PAYTABLE.wild[1]) }, // lucky-7 / money-bag 4-of → 480×
   { name: 'JACKPOT', icon: '👑', cls: 'jk-jackpot', unit: CONFIG.PAYTABLE.crown[1] }, // crown 4-of → 720×
@@ -4187,7 +4223,7 @@ async function spin() {
     renderGamble();
     for (const id of winLines) showWinLine(id); // the bright line only ever means "you won"
     highlightWinCells(outcome.linePays); // only the paying faces glow; the rest dim
-    const tierWord = outcome.name === 'JACKPOT' ? 'JACKPOT' : (outcome.name === 'MINI' ? 'MINI JACKPOT' : 'WIN');
+    const tierWord = outcome.name === 'JACKPOT' ? 'JACKPOT' : 'WIN'; // a fruit win is a regular WIN, never a "mini jackpot"
     $('#machine-msg').textContent = `${tierWord}! ${fmt(gross)} XP to ${SKILL_META[sk].name}${potPay ? ' + POT' : ''}`;
     $('#machine-msg').className = 'machine-msg good';
     floatXP(`+${fmt(paid)} XP`, 'gain');
@@ -4437,15 +4473,14 @@ function showBanner(tier, lootText, opts = {}) {
   if (opts.bonus || tier.name === 'BONUS') b.classList.add('bonus');
   const isLoss = tier.name === 'LOSS';
   if (isLoss) b.classList.add('lost');
-  // Every win tier is a named JACKPOT (see the "JACKPOTS YOU CAN WIN" strip), so
-  // each one earns the GREEN celebration — MINI is the smallest jackpot, not a
-  // "regular" win. The top tier reads "JACKPOT" alone; the rest read
-  // "MINI / MINOR / MAJOR / MEGA JACKPOT".
+  // A fruit win (the internal "MINI" tier — low-fruit 3/4-of) is a REGULAR WIN,
+  // not a jackpot: it reads "WIN". The named JACKPOTS are MINOR / MAJOR / MEGA /
+  // JACKPOT (see the "JACKPOTS YOU CAN WIN" strip); the top tier reads
+  // "JACKPOT" alone.
   let label;
   if (isLoss) label = 'NO LUCK';
   else if (tier.name === 'BONUS') label = 'BONUS WIN';
   else if (tier.name === 'JACKPOT') label = 'JACKPOT';
-  else if (tier.name === 'MINI') label = 'MINI JACKPOT';
   else label = 'WIN';
   $('#rb-tier').textContent = label;
   // GROSS win amount on the banner (moved off the pinned win-row). Losses show
@@ -5432,6 +5467,26 @@ function init() {
 
   // consume all finished goods (tab4)
   $('#consume-all-btn').addEventListener('click', () => { audio.click(); consumeAllFinished(); });
+
+  // TRAIN TAB — method picker: the pill toggles the dropdown open/closed
+  if ($('#method-pill')) $('#method-pill').addEventListener('click', () => {
+    const drop = $('#method-drop');
+    if (!drop) return;
+    if (drop.classList.contains('hidden')) openMethodDrop(); else closeMethodDrop();
+    audio.click();
+  });
+  // TRAIN TAB — tapping anywhere outside the pill + picker closes the dropdown
+  if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', (e) => {
+    const drop = $('#method-drop'), pill = $('#method-pill');
+    if (!drop || !pill || drop.classList.contains('hidden')) return;
+    if (drop.contains(e.target) || pill.contains(e.target)) return;
+    closeMethodDrop();
+  });
+  // SKILL NAMEPLATE — tap it to dismiss early (the 3s auto-timeout stays as a fallback)
+  if ($('#xp-pop')) $('#xp-pop').addEventListener('click', () => {
+    const pop = $('#xp-pop');
+    if (pop) { clearTimeout(xpTimer); pop.classList.add('fadeout'); setTimeout(() => pop.classList.add('hidden'), 200); }
+  });
 
   // recipe-chains dropdown (tab4) — flip open/closed + caret
   if ($('#chains-toggle')) $('#chains-toggle').addEventListener('click', () => {
