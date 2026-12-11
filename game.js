@@ -2811,6 +2811,30 @@ function toggleGrid() {
 
 let xpTimer = null;
 let xpPopSkill = null; // which skill the nameplate is about (for GO TRAIN NOW)
+function jackpotColorForOutcome(name, fallbackAccent) {
+  const map = {
+    MINI: '#3ddc84',
+    MINOR: '#4da3ff',
+    MAJOR: '#a78bfa',
+    MEGA: '#ff9f43',
+    JACKPOT: fallbackAccent || '#ffd97a',
+    BONUS: fallbackAccent || '#f5c542',
+  };
+  return map[name] || fallbackAccent || '#f5c542';
+}
+function applyNameplateJackpotColor(color) {
+  const pop = typeof $ === 'function' ? $('#xp-pop') : null;
+  if (!pop || !color) return;
+  pop.dataset.jpColor = color;
+  if (pop.style) {
+    pop.style.setProperty('--jp-color', color);
+    pop.style.borderColor = color;
+    pop.style.boxShadow = `0 0 18px ${color}55, inset 0 1px 0 ${color}44`;
+  }
+  const skEl = typeof $ === 'function' ? $('#xp-pop-skill') : null;
+  if (skEl && skEl.style) skEl.style.color = color;
+}
+
 function showXPPopover(skill) {
   const pop = $('#xp-pop');
   xpPopSkill = skill;
@@ -2819,6 +2843,7 @@ function showXPPopover(skill) {
   const cur = state.skills[skill].xp;
   const next = lvl >= 99 ? null : XP_TABLE[lvl + 1];
   $('#xp-pop-skill').textContent = meta.name;
+  if (pop && pop.dataset && pop.dataset.jpColor) applyNameplateJackpotColor(pop.dataset.jpColor);
   $('#xp-pop-lvl').textContent = lvl;
   $('#xp-pop-next').textContent = next ? lvl + 1 : 'MAX';
   $('#xp-pop-cur').textContent = fmt(cur) + ' XP';
@@ -4038,6 +4063,7 @@ async function spin() {
     const parts = [`BONUS ×${side} of ${fmt(betPerLine)} bet → ${fmt(gross)} XP`];
     if (lootId) parts.push(`+${lootN} ${ITEMS[lootId].name}`);
     if (winCoins > 0) parts.push(`+${winCoins} 🪙`);
+    applyNameplateJackpotColor(jackpotColorForOutcome('BONUS', machine.accent));
     const paid = gross;
     statBump('wins'); statMax('biggestWin', gross);
     if (state.stats) state.stats.totalWinnings = (state.stats.totalWinnings || 0) + gross;
@@ -4126,6 +4152,7 @@ async function spin() {
       if (outcome.name === 'MINOR') reelFlash();
       if ((state.heat || 0) >= CONFIG.HEAT_MAX) audio.heatUp(); // streak-max reward sting
     }
+    applyNameplateJackpotColor(jackpotColorForOutcome(outcome.name, machine.accent));
     statBump('wins'); statMax('biggestWin', gross + potPay);
     if (state.stats) state.stats.totalWinnings = (state.stats.totalWinnings || 0) + gross + potPay;
     const parts = [];
@@ -4145,7 +4172,7 @@ async function spin() {
     renderGamble();
     for (const id of winLines) showWinLine(id); // the bright line only ever means "you won"
     highlightWinCells(outcome.linePays); // only the paying faces glow; the rest dim
-    const tierWord = outcome.name === 'JACKPOT' ? 'JACKPOT' : outcome.name + ' JACKPOT';
+    const tierWord = outcome.name === 'JACKPOT' ? 'JACKPOT' : (outcome.name === 'MINI' ? 'MINI JACKPOT' : 'WIN');
     $('#machine-msg').textContent = `${tierWord}! ${fmt(gross)} XP to ${SKILL_META[sk].name}${potPay ? ' + POT' : ''}`;
     $('#machine-msg').className = 'machine-msg good';
     floatXP(`+${fmt(paid)} XP`, 'gain');
@@ -4403,7 +4430,8 @@ function showBanner(tier, lootText, opts = {}) {
   if (isLoss) label = 'NO LUCK';
   else if (tier.name === 'BONUS') label = 'BONUS WIN';
   else if (tier.name === 'JACKPOT') label = 'JACKPOT';
-  else label = tier.name + ' JACKPOT';
+  else if (tier.name === 'MINI') label = 'MINI JACKPOT';
+  else label = 'WIN';
   $('#rb-tier').textContent = label;
   // GROSS win amount on the banner (moved off the pinned win-row). Losses show
   // NO number anywhere — the stake already left the skill silently.
