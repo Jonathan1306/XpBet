@@ -28,14 +28,17 @@ const CONFIG = {
   //   · Night Shift (AFK / offline)  → 8 hours (28800000)
   //   Night Shift ships as a 1-hour ticket (dur) so the 8h max is 8 clean purchases.
   BOOSTS: [
-    { id: 'xp',      name: 'XP Surge',     icon: '📈', price: 250, dur: 600000,  stackCap: 3600000,  desc: '+50% XP from slow training · stackable, max 1h' },
-    { id: 'speed',   name: 'Swift Hands',  icon: '🫰', price: 300, dur: 600000,  stackCap: 3600000,  desc: 'Training actions finish 2 ticks sooner · stackable, max 1h' },
-    { id: 'loot',    name: 'Loot Doubler', icon: '🎁', price: 350, dur: 600000,  stackCap: 3600000,  desc: 'Double slot loot on every win · stackable, max 1h' },
-    { id: 'luck',    name: 'Lucky Charm',  icon: '🍀', price: 400, dur: 300000,  stackCap: 3600000,  desc: '×1.05 on EVERY slot payout · stackable, max 1h' },
-    { id: 'payout',  name: 'Fat Payouts',  icon: '💰', price: 450, dur: 300000,  stackCap: 3600000,  desc: '+25% payout on every slot win · stackable, max 1h' },
-    { id: 'protect', name: 'XP Shield',    icon: '🛡', price: 500, dur: 300000,  stackCap: 3600000,  desc: 'Lose only half your stake · stackable, max 1h' },
-    { id: 'consume', name: 'Big Appetite', icon: '🍖', price: 350, dur: 600000,  stackCap: 3600000,  desc: 'Consume refunds 1/5 XP instead of 1/10 · stackable, max 1h' },
-    { id: 'afk',     name: 'Night Shift',  icon: '🌙', price: 400, dur: 3600000, stackCap: 28800000, desc: 'AFK + offline training at FULL speed · 1h ticket, stack up to 8h' },
+    // maxLevel = how high the boost levels up (L1 weakest → Lmax strongest).
+    // A fresh/expired buy starts at L1; buying again while active raises a level;
+    // at Lmax the same button becomes "ADD TIME". price = the L1 cost (L2..Lmax cost more).
+    { id: 'xp',      name: 'XP Surge',     icon: '📈', price: 250, dur: 600000,  stackCap: 3600000,  maxLevel: 5, desc: 'Slow-training XP +10% (L1) → +50% (L5) · buy again to level up' },
+    { id: 'speed',   name: 'Swift Hands',  icon: '🫰', price: 300, dur: 600000,  stackCap: 3600000,  maxLevel: 5, desc: 'Actions finish 1 (L1) → 2 (L5) ticks faster · buy again to level up' },
+    { id: 'loot',    name: 'Loot Doubler', icon: '🎁', price: 350, dur: 600000,  stackCap: 3600000,  maxLevel: 5, desc: 'Slot loot ×1.2 (L1) → ×2 (L5) · buy again to level up' },
+    { id: 'luck',    name: 'Lucky Charm',  icon: '🍀', price: 400, dur: 300000,  stackCap: 3600000,  maxLevel: 5, desc: 'Every payout ×1.01 (L1) → ×1.05 (L5) · buy again to level up' },
+    { id: 'payout',  name: 'Fat Payouts',  icon: '💰', price: 450, dur: 300000,  stackCap: 3600000,  maxLevel: 5, desc: 'Slot wins +5% (L1) → +25% (L5) · buy again to level up' },
+    { id: 'protect', name: 'XP Shield',    icon: '🛡', price: 500, dur: 300000,  stackCap: 3600000,  maxLevel: 5, desc: 'Lose 10% (L1) → 50% (L5) of your stake · buy again to level up' },
+    { id: 'consume', name: 'Big Appetite', icon: '🍖', price: 350, dur: 600000,  stackCap: 3600000,  maxLevel: 5, desc: 'Consume refund 12% (L1) → 20% (L5) · buy again to level up' },
+    { id: 'afk',     name: 'Night Shift',  icon: '🌙', price: 400, dur: 3600000, stackCap: 28800000, maxLevel: 1, desc: 'AFK + offline training at FULL speed · 1h ticket, stack up to 8h' },
   ],
   // --- FREE-SPIN BANK — shared by the ✨ BLESSING "Free Spin Storm" (b_free10):
   //     banked free slot spins (full payout at your bet, zero XP risked). The
@@ -79,7 +82,8 @@ const CONFIG = {
   LOOT_BONUS: 2,                // Loot Doubler: loot count × this
   XP_BONUS: 1.5,                // XP Surge: training XP × this
   SPEED_TICKS_OFF: 2,           // Swift Hands: action ticks − this (floor 3)
-  CONSUME_BOOSTED: 0.20,        // Big Appetite: consume refund fraction
+  CONSUME_BOOSTED: 0.20,        // Big Appetite (L5): consume refund fraction (L1 scales down from here)
+  BOOST_LEVEL_PRICE_SLOPE: 0.6, // per-level price ramp: price(L) = L1_price × (1 + 0.6×(L−1)) → L5 ≈ 3.4× L1
   // --- Pet collection (one pet per skill). Each owned pet adds +PET_BONUS XP and
   //     +PET_BONUS loot across the board, forever. Discovered by gaining XP for that
   //     skill (PET_CHANCE per positive XP grant). PETS_ENABLED gates the whole feature
@@ -225,6 +229,7 @@ const CONFIG = {
   STREAK_HAPTIC_EVERY: 50,     // vibrate/haptic pulse at every N taps (50, 100, 150…)
   STREAK_HARD_MAX: 999,        // hard safety ceiling on the raw streak (effectively unlimited)
   STREAK_INFERNO_BONUS: 0.10,  // +10% extra XP bonus while in INFERNO (on top of the base cap)
+  STREAK_XP_BONUS: 1000,       // flat XP bonus paid every STREAK_HAPTIC_EVERY taps (the 50-tap milestone)
   // --- AFK / mobile (Cash Tornado-style) ---
   AFK_IDLE_MS: 10000,      // no input for this long (while on the Train tab) = "away"
   AFK_RATE: 0.5,           // AFK actions take 2× the ticks (half speed)
@@ -873,11 +878,23 @@ function streakTier(n) {
 function streakMilestoneAt(n) {
   return n > 0 && n % CONFIG.STREAK_HAPTIC_EVERY === 0;
 }
+/* Flat XP bonus paid every STREAK_HAPTIC_EVERY taps (50/100/150…). Only while a skill is
+   actually being trained on the Train tab (train.skill) — a no-op in the headless sandbox. */
+function grantStreakBonus(n) {
+  if (!state || !CONFIG.STREAK_XP_BONUS) return 0;
+  const sk = (typeof train !== 'undefined' && train && train.skill) ? train.skill : null;
+  if (!sk || !state.skills[sk]) return 0;
+  const amt = CONFIG.STREAK_XP_BONUS;
+  addXP(sk, amt);
+  try { if (typeof floatXP === 'function') floatXP(`+${fmt(amt)} XP · ${n} taps`, 'gain'); } catch (e) {}
+  return amt;
+}
 /* “Every 50 taps” milestone: a firm haptic buzz (mobile), a rising sting (the pitch
-   climbs the higher the multiple), and a burst on the counter so the player FEELS the
-   50 / 100 / 150… marks land. No-ops everywhere that isn't a mobile browser. */
+   climbs the higher the multiple), a flat XP bonus, and a burst on the counter so the
+   player FEELS the 50 / 100 / 150… marks land. No-ops everywhere that isn't a mobile browser. */
 function streakMilestone(n) {
   vibrate([50, 40, 70, 40, 90]);
+  try { grantStreakBonus(n); } catch (e) {}
   try { if (audio && typeof audio.streakMilestone === 'function') audio.streakMilestone(n); } catch (e) {}
   try {
     if (typeof document !== 'undefined' && document.querySelector) {
@@ -1177,15 +1194,13 @@ function evaluateGrid(grid, count) {
    Priority: BONUS (scatter) > JACKPOT (crown 4-of) > MEGA > MAJOR > MINOR >
    MINI > LOSS. A crown 3-of reads as MAJOR (pays 144); a crown 4-of is the
    JACKPOT (pays 720). */
-const TIER_RANK = { LOSS: 0, WIN: 1, MINI: 2, MINOR: 3, MAJOR: 4, MEGA: 5, JACKPOT: 6 };
+const TIER_RANK = { LOSS: 0, MINI: 1, MINOR: 2, MAJOR: 3, MEGA: 4, JACKPOT: 5 };
 function tierForLine(base, run) {
   const cls = SYMBOL_CLASS[base];
   if (cls === 'crown') return run >= 4 ? 'JACKPOT' : 'MAJOR';
   if (cls === 'high' || cls === 'wild') return run >= 4 ? 'MEGA' : 'MAJOR';
   if (cls === 'mid') return 'MINOR';
-  // Low-symbol 2/3-of combinations are ordinary wins. MINI is reserved
-  // exclusively for the 4-of-a-kind low-symbol jackpot (the 24× paytable row).
-  if (cls === 'low') return run >= 4 ? 'MINI' : 'WIN';
+  if (cls === 'low') return 'MINI';
   return 'LOSS';
 }
 function deriveOutcomeName(linePays, bonus) {
@@ -1233,6 +1248,7 @@ function freshState() {
     sound: true,
     coins: CONFIG.COIN_START,      // shop currency
     boosts: {},                    // boost id -> expiry timestamp (ms)
+    boostLevel: {},                // boost id -> current level (1..maxLevel) for level-scaled boosts
     machine: 'classic',            // selected slot machine (classic | voltage | fortune)
     pot: CONFIG.POT_START,         // FORTUNE progressive pot (absolute XP)
     heat: 0,                       // win-streak heat 0..HEAT_MAX
@@ -1508,24 +1524,67 @@ function boostRemaining(id) {
   const exp = state && state.boosts ? state.boosts[id] : null;
   return (typeof exp === 'number' && exp > Date.now()) ? exp - Date.now() : 0;
 }
+/* ---- LEVEL-SCALED BOOSTS (L1 weakest → Lmax strongest) ----
+   boostActive() = is the boost running at all (binary). The POWER of a boost is
+   driven by its current LEVEL, ramping linearly: level 1 = 1/maxLevel of the
+   full effect, level maxLevel = full effect. So every boost's old flat value is
+   now its MAX-LEVEL value (e.g. XP Shield L5 still loses only 50% of the stake). */
+function boostMaxLevel(id) {
+  const b = CONFIG.BOOSTS.find(x => x.id === id);
+  return (b && b.maxLevel) || 5;
+}
+function boostLevel(id) {
+  if (!boostActive(id)) return 0;
+  const lv = (state && state.boostLevel && state.boostLevel[id]) || 1;
+  return Math.max(1, Math.min(boostMaxLevel(id), lv));
+}
+/* 0 when inactive; otherwise (level / maxLevel) — the linear power ramp. */
+function boostFraction(id) {
+  const lvl = boostLevel(id);
+  if (lvl <= 0) return 0;
+  return lvl / boostMaxLevel(id);
+}
+/* Price for a given level (1-based). L1 = the boost's base price; higher levels cost more. */
+function boostPriceForLevel(id, level) {
+  const b = CONFIG.BOOSTS.find(x => x.id === id);
+  if (!b) return 0;
+  const slope = CONFIG.BOOST_LEVEL_PRICE_SLOPE || 0.6;
+  const lv = Math.max(1, level || 1);
+  return Math.round(b.price * (1 + slope * (lv - 1)));
+}
+/* XP Shield: the fraction of a lost stake the player actually pays (1 = no shield).
+   L1 = 10% of the stake, L5 (max) = 50% of the stake. */
+function shieldLostFraction() {
+  const f = boostFraction('protect');
+  return f > 0 ? CONFIG.PROTECT_FRACTION * f : 1;
+}
 function buyBoost(id) {
   const b = CONFIG.BOOSTS.find(x => x.id === id);
   if (!b) return;
   const now = Date.now();
   const capMs = b.stackCap || b.dur;
-  // Already at the stacked max? Don't charge for a ticket that can't add any time.
+  const maxLvl = b.maxLevel || 5;
+  // Already at the stacked time max? Don't charge for a ticket that can't add any time.
   if (boostRemaining(id) >= capMs) {
-    showToast('MAX REACHED', `${b.name} is already at its max (${fmtDur(capMs)}).`);
+    showToast('MAX REACHED', `${b.name} is already at its max time (${fmtDur(capMs)}).`);
     audio.lose();
     return;
   }
-  if ((state.coins || 0) < b.price) {
-    showToast('NOT ENOUGH COINS', `Need ${fmt(b.price)} 🪙 — earn coins by training and winning.`);
+  const active = boostActive(id);
+  const curLvl = active ? boostLevel(id) : 0;
+  // Fresh/expired → L1. Active below max → level up. At max level → ADD TIME (re-buy at max).
+  const nextLvl = curLvl >= maxLvl ? maxLvl : Math.min(maxLvl, curLvl + 1);
+  const isAddTime = active && curLvl >= maxLvl;
+  const price = boostPriceForLevel(id, nextLvl);
+  if ((state.coins || 0) < price) {
+    showToast('NOT ENOUGH COINS', `Need ${fmt(price)} 🪙 for ${b.name} (L${nextLvl}).`);
     audio.lose();
     return;
   }
-  state.coins -= b.price;
-  // STACK: extend from the current expiry (or now if expired) by one ticket's dur,
+  state.coins -= price;
+  state.boostLevel = state.boostLevel || {};
+  state.boostLevel[id] = nextLvl;
+  // STACK time: extend from the current expiry (or now if expired) by one ticket's dur,
   // but never past the boost's hard cap (measured from now).
   const base = Math.max(now, (state.boosts && state.boosts[id]) || 0);
   state.boosts[id] = Math.min(base + b.dur, now + capMs);
@@ -1536,7 +1595,9 @@ function buyBoost(id) {
   renderShop();
   const remain = boostRemaining(id);
   const atCap = remain >= capMs;
-  showToast(atCap ? 'MAXED OUT' : 'BOOST STACKED', `${b.name} — ${fmtDur(remain)} active.`);
+  if (isAddTime) showToast('⏰ TIME ADDED', `${b.name} L${maxLvl} — ${fmtDur(remain)} active${atCap ? ' (maxed)' : ''}.`);
+  else if (curLvl === 0) showToast('⚡ BOOST ACTIVE', `${b.name} L1/L${maxLvl} — ${fmtDur(remain)} active.`);
+  else showToast(`⬆ LEVEL ${nextLvl}`, `${b.name} L${nextLvl}/L${maxLvl} — ${fmtDur(remain)} active.`);
 }
 
 /* Payout multiplier with every active effect applied — ONE place for the math so the
@@ -1548,22 +1609,22 @@ function boostedPay(basePay, name, opts) {
   // BONUS pinwheel are heat-independent — the big prizes are stable, and the
   // (deliberately low-key) heat mechanic never shows on a jackpot. Pass {noHeat}
   // (the jackpot strip does) to read clean base values with no heat at all.
-  const basic = (name === 'WIN' || name === 'MINI' || name === 'MINOR' || name === 'MAJOR');
+  const basic = (name === 'MINI' || name === 'MINOR' || name === 'MAJOR');
   let m = basePay * (basic && !opts.noHeat ? (1 + heatBonus()) : 1);
-  if (boostActive('payout')) m *= CONFIG.PAYOUT_BONUS;
+  if (boostLevel('payout')) m *= (1 + (CONFIG.PAYOUT_BONUS - 1) * boostFraction('payout')); // Fat Payouts: +25% at L5, scales by level
   // ✨ BLESSINGS (spin-triggered gifts) — each multiplies at its exact payoff path
   if (boostActive('b_payout')) m *= 1.5; // GOLDEN VEIN: every slot payout ×1.5
   if (boostActive('b_double') && (name === 'MINI' || name === 'MINOR' || name === 'MAJOR')) m *= 2; // DOUBLE DOOR
   if (boostActive('b_tornado')) m *= 2; // BLESSING TORNADO: every payout ×2
   if (boostActive('b_bloodline') && (name === 'MEGA' || name === 'JACKPOT')) m *= 4; // JACKPOT BLOODLINE
   m *= (1 + capeWinFraction()); // 99-CAPE BONUS: +1% more slot winnings per cape unlocked (no-op with 0 capes)
-  if (boostActive('luck')) m *= (CONFIG.LUCK_PAYOUT_BUMP || 1.05); // LUCKY CHARM: +5% every payout (exploit-proof)
+  if (boostLevel('luck')) m *= (1 + ((CONFIG.LUCK_PAYOUT_BUMP || 1.05) - 1) * boostFraction('luck')); // LUCKY CHARM: +5% at L5, scales by level
   return m;
 }
 /* Slot loot multiplier — Loot Doubler (temp boost) and the ✨ blessings combine multiplicatively. */
 function lootMult() {
   let m = 1;
-  if (boostActive('loot')) m *= CONFIG.LOOT_BONUS;
+  if (boostLevel('loot')) m *= (1 + (CONFIG.LOOT_BONUS - 1) * boostFraction('loot')); // Loot Doubler: ×2 at L5, scales by level
   if (boostActive('b_loot')) m *= 3; // LOOT TEMPEST: slot loot ×3
   if (boostActive('b_tornado')) m *= 2; // BLESSING TORNADO: slot loot ×2
   return m;
@@ -1585,15 +1646,33 @@ function blessPool() {
   }
   return pool;
 }
+/* Tier rank — used to pin the BEST blessing into the middle slot (misclick safeguard). */
+function blessTierRank(tier) {
+  const r = { UNCOMMON: 1, RARE: 2, EPIC: 3, LEGENDARY: 4 };
+  return r[tier] || 1;
+}
 function rollBlessChoices(n = 3) {
   // blessPool() returns a fresh array, so splicing from it never touches the config.
   const pool = blessPool();
-  const picks = [];
-  const target = Math.min(n, pool.length); // FIXED bound: compute once (the pool is always >= 3,
-                                           // so this is 3 — the modal always shows 3 choices)
-  while (picks.length < target) {
+  const target = Math.min(n, pool.length);
+  if (target <= 0) return [];
+  const picks = new Array(target);
+  // MISCICK SAFEGUARD: when showing 3, the single highest-tier blessing in the pool is
+  // pinned to the MIDDLE slot (index 1), so a stray tap lands on the best gift, not the worst.
+  let midIdx = -1;
+  if (target >= 3) {
+    let bestPos = 0;
+    for (let i = 1; i < pool.length; i++) {
+      const a = blessTierRank(pool[i].tier), b = blessTierRank(pool[bestPos].tier);
+      if (a > b || (a === b && (pool[i].price || 0) > (pool[bestPos].price || 0))) bestPos = i;
+    }
+    picks[1] = pool.splice(bestPos, 1)[0];
+    midIdx = 1;
+  }
+  for (let i = 0; i < target; i++) {
+    if (i === midIdx) continue;
     const idx = Math.floor(Math.random() * pool.length);
-    picks.push(pool.splice(idx, 1)[0]);
+    picks[i] = pool.splice(idx, 1)[0];
   }
   return picks;
 }
@@ -1667,6 +1746,20 @@ function buyBlessUnlock(id) {
   renderShop();
   showToast('✨ BLESSING UNLOCKED', `${b.name} joins your blessing pool — it may show up in the ✨ 3-choice window (not every time).`);
 }
+/* AUTO-SELECT — a permanent shop toggle. When ON, the ✨ 3-choice window resolves itself
+   after a brief beat by auto-granting a random one of the 3 (a tap still works). */
+function blessAutoOn() {
+  return !!(state && state.blessAuto);
+}
+function toggleBlessAuto() {
+  if (!state) return;
+  state.blessAuto = !state.blessAuto;
+  try { if (typeof audio !== 'undefined' && audio.click) audio.click(); } catch (e) {}
+  showToast(state.blessAuto ? '✨ AUTO-SELECT ON' : '✨ AUTO-SELECT OFF',
+            state.blessAuto ? 'Blessings now auto-pick a random gift for you.' : 'You choose each blessing by hand.');
+  renderShop();
+  scheduleSave();
+}
 
 /* ---------------- ROGUELITE BLESSING ROUND (the ✨ → pick ONE of 3) --------
    Opened by the ✨ trigger in spin(). The player picks ONE of 3 gifts drawn
@@ -1726,6 +1819,12 @@ function runBlessingRound() {
     if (auto) {
       _bless.timer = setTimeout(() => finishBlessRound(null), CONFIG.ROGUE_PICK_TIMEOUT_MS);
     }
+    if (blessAutoOn()) {
+      // AUTO-SELECT: after a brief beat, auto-grant a random one of the 3 (a manual tap still
+      // wins — finishBlessRound is idempotent, and this also supersedes the 10 s skip-timer).
+      const pickId = choices[Math.floor(Math.random() * choices.length)].id;
+      _bless.autoPick = setTimeout(() => { if (_bless.timer) clearTimeout(_bless.timer); finishBlessRound(pickId); }, 1200);
+    }
   });
 }
 function pickBlessing(id) {
@@ -1736,6 +1835,7 @@ function pickBlessing(id) {
 function finishBlessRound(id) {
   if (!_bless.resolve) return; // already settled (a tap / timer race) — ignore
   clearTimeout(_bless.timer); _bless.timer = null;
+  if (_bless.autoPick) { clearTimeout(_bless.autoPick); _bless.autoPick = null; }
   const modal = $('#bless-modal');
   if (modal) modal.classList.add('hidden');
   if (document.body) document.body.classList.remove('bless-open');
@@ -2633,6 +2733,11 @@ function setTab(id) {
   }
   if (id === 'zones') renderZones();
   if (id === 'inv') renderInv();
+  // Tab-scoped popovers: the skill nameplate lives ONLY on the Train tab and the
+  // achievement detail ONLY on the Help tab. Leaving either tab dismisses it so it
+  // never lingers over another screen (mirrors the "nameplate only on Train tab" rule).
+  if (id !== 'train') { const p = $('#xp-pop'); if (p) { clearTimeout(xpTimer); p.classList.add('hidden'); } }
+  if (id !== 'help' && typeof hideAchPop === 'function') hideAchPop();
   renderGrid();
 }
 
@@ -2781,11 +2886,12 @@ function bestAffordableMethod(sk) {
 }
 /* Swift Hands: actions finish 2 ticks sooner (floor 3) */
 function effTicks(m) {
-  return boostActive('speed') ? Math.max(3, m.ticks - CONFIG.SPEED_TICKS_OFF) : m.ticks;
+  const sp = boostFraction('speed'); // Swift Hands: −2 ticks at L5, −1 tick at L1, scales by level
+  return sp > 0 ? Math.max(3, m.ticks - Math.max(1, Math.round(CONFIG.SPEED_TICKS_OFF * sp))) : m.ticks;
 }
 /* XP Surge: +50% XP from slow training */
 function trainXp(m) {
-  return Math.round(m.xp * (boostActive('xp') ? CONFIG.XP_BONUS : 1));
+  return Math.round(m.xp * (1 + (CONFIG.XP_BONUS - 1) * boostFraction('xp'))); // XP Surge: +50% at L5, scales by level
 }
 /* Coins per completed action (tier scales with method XP) */
 function actionCoins(m) {
@@ -2811,8 +2917,20 @@ function completeAction(skill, m) {
   if (cb > 0) audio.combo(Math.min(CONFIG.COMBO_MAX, 3 + Math.round(cb * 100)));
   gainLine(`+${fmt(xpGain)} XP${cb > 0 ? ` <span class="g-combo">COMBO +${Math.round(cb * 100)}%</span>` : ''} · ${produced} · +${coins} 🪙`);
   renderGrid(); renderInv();
-  if (currentTab === 'train') updateRing(0, 1);
+  if (currentTab === 'train') { updateRing(0, 1); refreshTrainSkillLine(); } // live XP # ticks up on the Train tab
   renderComboMeter();
+}
+/* On the Train tab the player should always see the CURRENT XP # of the skill
+   being trained (replaces the old "GO TRAIN NOW" CTA, which is redundant here).
+   Called on every render AND after each completed action so the number ticks up. */
+function refreshTrainSkillLine() {
+  const el = $('#train-skill-line');
+  if (!el) return;
+  const sk = train.skill;
+  if (!sk) { el.textContent = 'Tap a skill below to select it'; return; }
+  const meta = SKILL_META[sk];
+  const curXP = state.skills[sk].xp;
+  el.innerHTML = `<span class="tl-name">${meta.name}</span> · Lv ${levelFromXP(curXP)} · <span class="tl-xp">${fmt(curXP)} XP</span>`;
 }
 function startTickEngine() {
   if (train._raf) return;
@@ -2912,9 +3030,7 @@ function renderTrain() {
   $('#ab-hint').textContent = 'Tap to speed up';
   const btn = $('#btn-action');
   btn.classList.toggle('no-skill', !sk);
-  $('#train-skill-line').textContent = sk
-    ? `${meta.name} selected · tap another skill below to switch`
-    : 'Tap a skill below to select it';
+  refreshTrainSkillLine();
   // method list
   const list = $('#method-list');
   list.innerHTML = '';
@@ -3726,7 +3842,8 @@ function afkSpinOnce() {
     afkGrantWin(sk, net, outcome, staked, 0, true);
   } else if (outcome.name === 'LOSS') {
     // A level-99 skill is floored at the 99 threshold — a loss only costs the excess.
-    const lostRaw = boostActive('protect') ? Math.max(1, Math.round(staked * CONFIG.PROTECT_FRACTION)) : staked;
+    const pf = boostFraction('protect');
+    const lostRaw = pf > 0 ? Math.max(1, Math.round(staked * CONFIG.PROTECT_FRACTION * pf)) : staked;
     const skFloor = (levelFromXP(state.skills[sk].xp) >= 99) ? CONFIG.MAX_XP : 0;
     const lost = Math.max(0, Math.min(lostRaw, state.skills[sk].xp - skFloor));
     if (lost > 0) removeXP(sk, lost);
@@ -3924,7 +4041,7 @@ async function spin() {
     const paid = gross;
     statBump('wins'); statMax('biggestWin', gross);
     if (state.stats) state.stats.totalWinnings = (state.stats.totalWinnings || 0) + gross;
-    slots.gamble = { active: !slots.auto && gross >= CONFIG.GAMBLE_MIN_NET && gross <= CONFIG.GAMBLE_MAX_NET, win: gross, streak: 0, flipping: false };
+    slots.gamble = { active: !slots.auto && gross >= CONFIG.GAMBLE_MIN_NET && gross <= CONFIG.GAMBLE_MAX_NET, win: gross, streak: 0, flipping: false, skill: sk };
     showBanner({ name: 'BONUS' }, parts.join('  '), { countUp: true, paid, bonus: true, why: whyNote(outcome.linePays) });
     renderGamble();
     for (const id of winLines) showWinLine(id);
@@ -3933,9 +4050,10 @@ async function spin() {
     $('#machine-msg').className = 'machine-msg good';
     floatXP(`+${fmt(paid)} XP`, 'gain');
   } else if (outcome.name === 'LOSS') {
-    // XP Shield: only half the stake is lost. A level-99 skill is floored at the 99
-    // threshold — it can't drop below it — so a loss only ever costs the excess XP.
-    const lostRaw = boostActive('protect') ? Math.max(1, Math.round(staked * CONFIG.PROTECT_FRACTION)) : staked;
+    // XP Shield: a shielded loss costs only (level-ramped fraction) of the stake. A level-99
+    // skill is floored at the 99 threshold — it can't drop below it — so a loss only costs excess.
+    const pf = boostFraction('protect');
+    const lostRaw = pf > 0 ? Math.max(1, Math.round(staked * CONFIG.PROTECT_FRACTION * pf)) : staked;
     const skFloor = (levelFromXP(state.skills[sk].xp) >= 99) ? CONFIG.MAX_XP : 0;
     const lost = Math.max(0, Math.min(lostRaw, state.skills[sk].xp - skFloor));
     if (lost > 0) removeXP(sk, lost);
@@ -3975,8 +4093,8 @@ async function spin() {
     // less than the bet skipped the shield entirely, so a shielded player still lost
     // the full net. The shield halves whatever you'd have lost, so a shielded loss is
     // always ≤ 50% of the bet (worst case = a blank).
-    const shieldOn = boostActive('protect');
-    const netApplied = (net < 0 && shieldOn) ? -Math.max(1, Math.round(-net * CONFIG.PROTECT_FRACTION)) : net;
+    const pf = boostFraction('protect');
+    const netApplied = (net < 0 && pf > 0) ? -Math.max(1, Math.round(-net * CONFIG.PROTECT_FRACTION * pf)) : net;
     applyNetXP(sk, netApplied); // adds if >= 0, removes (99-floored) if < 0
     if (potPay > 0) addXP(sk, potPay);
     const lootN = slotLootCount(staked, false);
@@ -4022,12 +4140,12 @@ async function spin() {
     // The RISKED AMOUNT is the gross win itself — a real slot lets you double
     // any win, however small it is against your total bet.
     const gActive = !slots.auto && gross >= CONFIG.GAMBLE_MIN_NET && gross <= CONFIG.GAMBLE_MAX_NET;
-    slots.gamble = { active: gActive, win: gActive ? gross : 0, streak: 0, flipping: false };
+    slots.gamble = { active: gActive, win: gActive ? gross : 0, streak: 0, flipping: false, skill: sk };
     showBanner(outcome, parts.join('  '), { countUp: big, paid, why: whyNote(outcome.linePays) });
     renderGamble();
     for (const id of winLines) showWinLine(id); // the bright line only ever means "you won"
     highlightWinCells(outcome.linePays); // only the paying faces glow; the rest dim
-    const tierWord = outcome.name === 'JACKPOT' ? 'JACKPOT' : outcome.name === 'WIN' ? 'WIN' : outcome.name + ' JACKPOT';
+    const tierWord = outcome.name === 'JACKPOT' ? 'JACKPOT' : outcome.name + ' JACKPOT';
     $('#machine-msg').textContent = `${tierWord}! ${fmt(gross)} XP to ${SKILL_META[sk].name}${potPay ? ' + POT' : ''}`;
     $('#machine-msg').className = 'machine-msg good';
     floatXP(`+${fmt(paid)} XP`, 'gain');
@@ -4226,7 +4344,7 @@ async function doGamble() {
   g.flipping = true;
   renderGamble();
   audio.toss();
-  const sk = state.selectedSkill;
+  const sk = g.skill || state.selectedSkill; // captured at SPIN time — switching skills mid-coin-flip can no longer redirect the XP
   const heads = await flipCoin();
   g.flipping = false;
   statBump('gambles');
@@ -4272,24 +4390,19 @@ async function doGamble() {
 }
 function showBanner(tier, lootText, opts = {}) {
   const b = $('#result-banner');
-  b.classList.remove('lost', 'jackpot', 'plain', 'doubled', 'risk-lost', 'bonus',
-    'tier-mini', 'tier-minor', 'tier-major', 'tier-mega');
-  // Give each named jackpot the same color identity as its tier in the jackpot strip.
-  if (['MINI', 'MINOR', 'MAJOR', 'MEGA'].includes(tier.name)) {
-    b.classList.add('tier-' + tier.name.toLowerCase());
-  }
+  b.classList.remove('lost', 'jackpot', 'plain', 'doubled', 'risk-lost', 'bonus');
   if (tier.name === 'JACKPOT') b.classList.add('jackpot');
   if (opts.bonus || tier.name === 'BONUS') b.classList.add('bonus');
   const isLoss = tier.name === 'LOSS';
   if (isLoss) b.classList.add('lost');
   // Every win tier is a named JACKPOT (see the "JACKPOTS YOU CAN WIN" strip), so
-  // Only actual jackpot tiers receive jackpot labels. Ordinary low-symbol wins
-  // are shown as a regular WIN; MINI is reserved for a 4-of-a-kind low symbol.
+  // each one earns the GREEN celebration — MINI is the smallest jackpot, not a
+  // "regular" win. The top tier reads "JACKPOT" alone; the rest read
+  // "MINI / MINOR / MAJOR / MEGA JACKPOT".
   let label;
   if (isLoss) label = 'NO LUCK';
   else if (tier.name === 'BONUS') label = 'BONUS WIN';
   else if (tier.name === 'JACKPOT') label = 'JACKPOT';
-  else if (tier.name === 'WIN') label = 'WIN';
   else label = tier.name + ' JACKPOT';
   $('#rb-tier').textContent = label;
   // GROSS win amount on the banner (moved off the pinned win-row). Losses show
@@ -4518,7 +4631,8 @@ function renderInv() {
 }
 /* Big Appetite: finished goods refund 1/5 XP instead of 1/10 */
 function consumeFraction() {
-  return boostActive('consume') ? CONFIG.CONSUME_BOOSTED : CONFIG.CONSUME_FRACTION;
+  const cf = boostFraction('consume'); // Big Appetite: 1/5 (0.20) at L5, 0.12 at L1, scales by level
+  return cf > 0 ? (CONFIG.CONSUME_FRACTION + (CONFIG.CONSUME_BOOSTED - CONFIG.CONSUME_FRACTION) * cf) : CONFIG.CONSUME_FRACTION;
 }
 function doConsume(id, n) {
   const it = ITEMS[id];
@@ -4668,21 +4782,31 @@ function renderShop() {
     const remain = boostRemaining(b.id);
     const capMs = b.stackCap || b.dur;
     const atCap = remain >= capMs;
-    const afford = (state.coins || 0) >= b.price;
-    const btnLabel = atCap ? 'MAXED' : (active ? `STACK · ${fmt(b.price)} 🪙` : `BUY · ${fmt(b.price)} 🪙`);
+    const maxLvl = b.maxLevel || 5;
+    const curLvl = active ? boostLevel(b.id) : 0;
+    const nextLvl = curLvl >= maxLvl ? maxLvl : Math.min(maxLvl, curLvl + 1);
+    const isAddTime = active && curLvl >= maxLvl;
+    const price = boostPriceForLevel(b.id, nextLvl);
+    const afford = (state.coins || 0) >= price;
+    const lvlTag = (maxLvl > 1) ? `<span class="bc-lvl ${active ? 'on' : ''}" title="Level ${curLvl || 0} of ${maxLvl}">${curLvl ? `L${curLvl}` : '—'}/${maxLvl}</span>` : '';
+    const btnLabel = atCap ? 'MAXED'
+      : isAddTime ? `⏰ ADD TIME · ${fmt(price)} 🪙`
+      : active ? `⬆ LEVEL UP → L${nextLvl} · ${fmt(price)} 🪙`
+      : `BUY · L1 · ${fmt(price)} 🪙`;
     const card = document.createElement('div');
-    card.className = 'boost-card' + (active ? ' active' : '') + (atCap ? ' maxed' : '');
+    card.className = 'boost-card' + (active ? ' active' : '') + (atCap ? ' maxed' : '') + (isAddTime ? ' addtime' : '');
     card.innerHTML = `
       <div class="bc-top">
         <span class="bc-icon">${b.icon}</span>
         <span class="bc-name">${b.name}</span>
+        ${lvlTag}
         <span class="bc-dur">${fmtDur(b.dur)}/buy · max ${fmtDur(capMs)}</span>
       </div>
       <div class="bc-desc">${b.desc}</div>
       <div class="bc-buy-row">
         <button class="bc-buy" data-boost="${b.id}" ${atCap ? 'disabled' : ''}>${btnLabel}</button>
         <span class="bc-status ${active ? 'on' : (afford ? '' : 'poor')}">
-          ${active ? `⏳ ${fmtDur(remain)} left` : (afford ? 'Ready' : `Need ${fmt(b.price - (state.coins || 0))} more 🪙`)}
+          ${active ? `⏳ ${fmtDur(remain)} left` : (afford ? 'Ready' : `Need ${fmt(price - (state.coins || 0))} more 🪙`)}
         </span>
       </div>`;
     const btn = card.querySelector('[data-boost]');
@@ -4700,6 +4824,23 @@ function renderShop() {
   const _rogueOn = CONFIG.ROGUE_ENABLED !== false;
   if (_rogueOn) {
     const blessBody = document.createElement('div');
+    // AUTO-SELECT toggle — when ON, the ✨ 3-choice window resolves itself (random pick).
+    const _autoOn = blessAutoOn();
+    const at = document.createElement('div');
+    at.className = 'boost-card blessing auto' + (_autoOn ? ' active' : '');
+    at.innerHTML = `
+      <div class="bc-top">
+        <span class="bc-icon">🎲</span>
+        <span class="bc-name">AUTO-SELECT BLESSING</span>
+        <span class="bc-dur relic-tag">TOGGLE · FREE</span>
+      </div>
+      <div class="bc-desc">When ON, the ✨ gift window auto-picks a random one of the 3 for you after a beat — great for auto-spin. A tap always overrides it.</div>
+      <div class="bc-buy-row">
+        <button class="bc-buy" data-bless-auto="1">${_autoOn ? '⏸ TURN OFF' : '▶ TURN ON'}</button>
+        <span class="bc-status ${_autoOn ? 'on' : ''}">${_autoOn ? 'auto-picking for you' : 'you choose by hand'}</span>
+      </div>`;
+    at.querySelector('[data-bless-auto]').addEventListener('click', toggleBlessAuto);
+    blessBody.appendChild(at);
     for (const b of (CONFIG.ROGUE_BLESSINGS || [])) {
       if (b.free) continue; // the free UNCOMMON gifts need no purchase — hint card instead
       const owned = !!(state.blessUnlocks && state.blessUnlocks[b.id]);
@@ -4995,7 +5136,7 @@ function renderAchievements() {
       const done = !!state.achievements[a.id];
       const prog = Math.min(100, Math.round((val / a.at) * 100));
       const isTarget = !done && (list.indexOf(a) === 0 || list[list.indexOf(a) - 1].at <= val) && val < a.at;
-      return `<div class="ach-chip ${done ? 'done' : ''} ${isTarget ? 'target' : ''}" title="${a.name} — ${a.desc} · +${a.reward} 🪙">
+      return `<div class="ach-chip ${done ? 'done' : ''} ${isTarget ? 'target' : ''}" data-ach="${a.id}" role="button" aria-label="Read ${a.name}" title="Tap to read — ${a.name}">
         <span class="ach-ico">${done ? '✓' : a.icon}</span>
         <span class="ach-at">${fmt(a.at)}</span>
         ${!done && isTarget ? `<span class="ach-prog" style="width:${prog}%"></span>` : ''}
@@ -5008,6 +5149,42 @@ function renderAchievements() {
     </div>`;
   }).join('');
   box.innerHTML = `<div class="ach-head">${unlocked} / ${ACHIEVEMENTS.length} UNLOCKED</div>${rows}`;
+}
+/* TAP-TO-READ: tapping any achievement chip opens a detail card with the full
+   name, description, target, reward and live progress (was previously a bare
+   title tooltip). Auto-hides after a few seconds. */
+let achPopTimer = null;
+function showAchPop(achId) {
+  if (!state) return;
+  const a = ACHIEVEMENTS.find(x => x.id === achId);
+  if (!a) return;
+  const c = ACH_CATS.find(x => x.cat === a.cat);
+  const done = !!state.achievements[a.id];
+  const val = achValue(a.cat);
+  const prog = Math.min(100, Math.round((val / a.at) * 100));
+  const pop = $('#ach-pop');
+  if (!pop) return;
+  $('#ach-pop-ico').textContent = done ? '✓' : a.icon;
+  $('#ach-pop-name').textContent = a.name;
+  $('#ach-pop-cat').textContent = c ? (c.icon + ' ' + c.label) : '';
+  $('#ach-pop-desc').textContent = a.desc;
+  $('#ach-pop-goal').textContent = `Target: ${fmt(a.at)} ${c ? c.unit || '' : ''}`.trim();
+  $('#ach-pop-reward').textContent = `+${fmt(a.reward)} 🪙`;
+  $('#ach-pop-fill').style.width = (done ? 100 : prog) + '%';
+  pop.classList.toggle('done', done);
+  $('#ach-pop-prog').textContent = done
+    ? 'UNLOCKED — reward claimed'
+    : `You've hit ${fmt(val)} / ${fmt(a.at)} (${done ? 100 : prog}%)`;
+  pop.classList.remove('hidden', 'fadeout');
+  clearTimeout(achPopTimer);
+  achPopTimer = setTimeout(() => {
+    pop.classList.add('fadeout');
+    setTimeout(() => pop.classList.add('hidden'), 480);
+  }, CONFIG.XP_POPUP_MS || 5000);
+}
+function hideAchPop() {
+  const pop = $('#ach-pop');
+  if (pop) { clearTimeout(achPopTimer); pop.classList.add('hidden'); }
 }
 
 /* ---------------- RENDER ALL ---------------- */
@@ -5237,7 +5414,12 @@ function init() {
     renderComboMeter();
     const btn = $('#btn-action');
     btn.classList.add('pulsing');
-    setTimeout(() => btn.classList.remove('pulsing'), 90);
+    const wrap = $('#action-wrap');
+    if (wrap) wrap.classList.add('tapping'); // circular glow — never a square box
+    setTimeout(() => {
+      btn.classList.remove('pulsing');
+      if (wrap) wrap.classList.remove('tapping');
+    }, 140);
     // tap = +1 tick immediately
     const total = effTicks(m);
     if (canAfford(m.needs || {}) && train.progress < total && !train._finishing) {
@@ -5252,21 +5434,35 @@ function init() {
   });
 
   // skill grid — single tap selects the skill (Slots target / Train skill) + shows XP.
-  // On the SLOTS tab the popover is suppressed: it would float over the SPIN button.
-  // The selected skill's XP is already shown in the #skill-xp-readout there, so the tap
-  // just (re)targets the bet — clean selection, no overlay. Every other tab keeps the
-  // popover (XP detail + GO TRAIN NOW).
+  // The selected-skill nameplate (XP popover) now ONLY pops up on the TRAIN tab. On every
+  // other tab the tap just (re)selects + collapses the grid; the always-visible SKILLS
+  // bar still shows which skill is armed + its XP progress, and the Slots tab shows it in
+  // the #skill-xp-readout — so no overlay ever floats over the game.
   const grid = $('#skill-grid');
   grid.addEventListener('click', e => {
     const cell = e.target.closest('[data-skill]');
     if (!cell) return;
     const skill = cell.dataset.skill;
     selectSkill(skill);
-    if (currentTab !== 'slots') showXPPopover(skill);
+    // Selecting a skill collapses the grid so the eye moves to the action (the
+    // always-visible bar still shows which skill is armed + its XP progress).
+    if (state.ui && state.ui.gridCollapsed !== true) toggleGrid();
+    if (currentTab === 'train') showXPPopover(skill); // nameplate ONLY on the Train tab
   });
 
   // skill bar — expand / collapse the 3x8 grid (frees vertical space on mobile)
   if ($('#sg-toggle')) $('#sg-toggle').addEventListener('click', (e) => { e.preventDefault(); toggleGrid(); });
+
+  // achievements — tap a chip to read its full description (delegated; the box is re-rendered).
+  // The detail card shows ONLY on the Help tab (chips live there), and leaving the tab
+  // dismisses it (handled in setTab) — the same "only on its own tab" rule as the nameplate.
+  const achBox = $('#help-achieve');
+  if (achBox) achBox.addEventListener('click', e => {
+    const chip = e.target.closest('[data-ach]');
+    if (!chip) return;
+    audio.tap();
+    if (currentTab === 'help') showAchPop(chip.dataset.ach); // description ONLY on the Help tab
+  });
 
   // save + sound
   $('#btn-save').addEventListener('click', () => { audio.click(); save(); });
