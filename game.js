@@ -2668,6 +2668,19 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 function bumpLastInput() {
   if (state) state.lastInput = Date.now();
   cancelDemo(); // any input kills a pending attract-mode timer
+  // AFK → fast-gear handover: "tap anywhere to take control" is literal now.
+  // When the player taps back in, the away engine's PARTIAL action is carried
+  // into the manual engine so the progress ring doesn't visibly restart —
+  // the tap genuinely continues (and then speeds up) the same action.
+  if (state && state.afk && state.afk.on && (state.afk.prog || 0) > 0 &&
+      train.skill === state.afk.skill && train.selectedMethod === state.afk.method) {
+    train.progress = state.afk.prog;
+    state.afk.prog = 0; // the fast gear now owns this action — no double count
+    if (currentTab === 'train') {
+      const m = trainMethod();
+      if (m && typeof updateRing === 'function') updateRing(train.progress, effTicks(m));
+    }
+  }
 }
 /* Haptics (mobile): the phone itself talks to the player. No-op where unsupported. */
 function vibrate(pattern) {
@@ -3468,13 +3481,19 @@ function renderTrain() {
   // status
   const m = trainMethod();
   if (m) {
-    // LIVE AFK handover: away for AFK_IDLE_MS → half-speed engine takes over
+    // LIVE AFK handover: away for AFK_IDLE_MS → half-speed engine takes over.
+    // In this state the big button IS the "take control" action, so its label
+    // must say that too (a stale "Tap to speed up" while tapping does nothing
+    // is exactly the mismatch that made the AFK banner feel broken).
     if (afkRunning() && state.afk.skill === sk && state.afk.method === m.id) {
       const prog = state.afk.prog || 0, tot = afkTicks(m);
       updateRing(prog, tot);
       $('#action-status').textContent = `🌙 AFK grinding ${m.name} at half speed — tap anywhere to take control`;
+      $('#ab-hint').textContent = 'TAP TO TAKE CONTROL';
+      btn.classList.add('afk'); // subtle restyle so label + look agree
       return;
     }
+    btn.classList.remove('afk'); // back in the fast gear → normal styling + hint
     const locked = m.lvl > lvl;
     const has = canAfford(m.needs || {});
     // how many MORE actions the current supplies allow for this method

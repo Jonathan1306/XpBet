@@ -784,10 +784,26 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
    space (flex:1 + justify-content:center). It never shifts vertically, so the finger
    always lands in the same spot. */
 .action-stage{
-  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  /* flex:1 0 auto — GROW into spare space (button stays dead-centre on tall
+     screens) but NEVER shrink below its content: on a short viewport the .tab
+     scrolls instead of flattening the ring into an oval. (Was flex:1 = 1 1 0%
+     + min-height:0, which let it absorb all the pressure and squish the button.) */
+  flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
   padding:6px 0;min-height:0;width:100%;
 }
-#action-wrap{position:relative;width:200px;height:200px;border-radius:50%;-webkit-tap-highlight-color:transparent;}
+/* Belt-and-suspenders: NOTHING in the Train tab's main column may squash when a
+   row appears/disappears (the AFK badge being the trigger the user hit). Text
+   rows keep their natural height; the tab scrolls if the viewport is short. */
+#tab-train > *{flex-shrink:0;}
+.action-stage > *{flex-shrink:0;}
+#action-wrap{position:relative;width:200px;height:200px;border-radius:50%;-webkit-tap-highlight-color:transparent;
+  /* flex:0 0 auto — the ring box must NEVER squash. When the AFK badge (or any
+     other row) appears in-flow on a short phone viewport, the flex column used
+     to shrink this 200x200 box into a 200x~150 OVAL: the SVG ring stayed a
+     circle but the inner button (inset:19px + border-radius:50%) became a wider
+     ELLIPSE that poked out of the ring — the "inner circle leaves the outer
+     yellow one" bug. Now the tab scrolls instead of squashing. */
+  flex:0 0 auto;}
 /* Tap feedback = a TRUE circular ring. A `border` on a border-radius:50% element
    is geometrically a circle and can NEVER render as a square box the way a
    box-shadow halo does on mobile GPUs (the old "yellow square" during spam). */
@@ -843,6 +859,11 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
    ONLY tap glow, so spamming the button never throws a square halo behind it. */
 .action-btn:active,.action-btn.pulsing{transform:scale(.955);box-shadow:0 4px 18px rgba(0,0,0,.6), inset 0 2px 6px rgba(255,255,255,.06);}
 .action-btn.no-skill{filter:grayscale(.7) brightness(.7);}
+/* AFK gear: the button IS the "take control" action here, so label + look agree.
+   Only the border + hint colour shift — NO box-shadow glow (the round button
+   must never grow a square halo on mobile GPUs). */
+.action-btn.afk{border-color:#4a6db3;background:radial-gradient(circle at 35% 28%, #232b4d, #141a30 70%);}
+.action-btn.afk .ab-hint{color:#8fb7ff;}
 .ab-icon{font-size:34px;line-height:1;}
 .ab-name{font-size:13px;font-weight:800;letter-spacing:.05em;}
 .ab-hint{font-size:9.5px;color:var(--dim);font-weight:700;letter-spacing:.05em;text-transform:uppercase;}
