@@ -52,7 +52,7 @@ const CONFIG = {
   // settles exactly as rolled — the blessing is a GIFT on top, never a payout,
   // so the hidden house edge the tables were tuned for is untouched.
   // Pool = the 3 free UNCOMMON gifts + every RARE/EPIC/LEGENDARY gift the
-  // player has UNLOCKED in the Shop (state.blessUnlocks, permanent). One at a
+  // player has UNLOCKED in the Shop (state.blessUnlocks — yours until reset). One at a
   // time: while any timed gift is active the trigger is suppressed.
   // Auto-spin: 10 s to pick, then the window closes (nothing granted) and the
   // spins resume. Manual spins: no timer — the moment is the player's.
@@ -85,12 +85,12 @@ const CONFIG = {
   CONSUME_BOOSTED: 0.20,        // Big Appetite (L5): consume refund fraction (L1 scales down from here)
   BOOST_LEVEL_PRICE_SLOPE: 0.6, // per-level price ramp: price(L) = L1_price × (1 + 0.6×(L−1)) → L5 ≈ 3.4× L1
   // --- Pet collection (one pet per skill). Each owned pet adds +PET_BONUS XP and
-  //     +PET_BONUS loot across the board, forever. Discovered by gaining XP for that
+  //     +PET_BONUS loot across the board (yours until reset). Discovered by gaining XP for that
   //     skill (PET_CHANCE per positive XP grant). PETS_ENABLED gates the whole feature
   //     so the deterministic headless core tests can switch it off. ---
   PETS_ENABLED: true,
   PET_CHANCE: 0.001,            // 0.1% per XP grant to discover that skill's pet
-  PET_BONUS: 0.05,              // each owned pet: +5% XP and +5% loot, forever
+  PET_BONUS: 0.05,              // each owned pet: +5% XP and +5% loot (yours until reset)
   // --- 99 MASTERY (the "big reward" for maxing a skill). The first time a skill
   //     reaches level 99 it earns a CAPE: its XP is locked (can't be lost below 99)
   //     and it grants +CAPE_WIN_BONUS_PER more slot winnings. One-time coin bounty.
@@ -150,15 +150,15 @@ const CONFIG = {
   // machine × line count.
   SCAT_BONUS_SCALE: 'perline',   // 'perline' = side × bet-per-line (NOT total bet)
   LUCK_PAYOUT_BUMP: 1.05,        // Lucky Charm: ×1.05 every payout (exploit-proof; EV stays < 1.0)
-  // --- Permanent upgrades (coin sinks; NEVER expire) — separate from BOOSTS on
-  // purpose: boosts are timed tickets, upgrades are yours forever. ---
+  // --- UPGRADES (coin sinks; yours UNTIL RESET — a reset wipes them, like everything else) —
+  // separate from BOOSTS on purpose: boosts are timed tickets, upgrades last the whole run. ---
   UPGRADES: [
     { id: 'autofast',  name: 'AUTO FAST',       icon: '⏩',  price: 1000000,  rarity: 'epic',
-      desc: 'Permanent: every spin snaps straight to the result — no more waiting on the reels. Bonus rounds still play out in full for the tension.' },
+      desc: 'Yours until you reset: every spin snaps straight to the result — no more waiting on the reels. Bonus rounds still play out in full for the tension.' },
     { id: 'lifetime',  name: 'LIFETIME ZONE',   icon: '🛡️', price: 10000000, rarity: 'legendary',
-      desc: 'Permanently locks in your CURRENT zone: its multipliers and max bet can never re-lock, even if you lose levels. Buy one per zone you want to keep safe.' },
+      desc: 'Locks in your CURRENT zone for the life of this save: its multipliers and max bet can never re-lock, even if you lose levels. (A reset wipes it, like everything else.) Buy one per zone you want to keep safe.' },
     { id: 'maxbet',    name: 'MAX BET +5K',     icon: '💵', price: 1000000,  rarity: 'rare',
-      desc: 'Raise YOUR personal max bet by +5,000 XP. Tied to you, not a zone — it stacks forever and you can NEVER lose it, even if you drop zones. Re-buy to keep going higher.' },
+      desc: 'Raise YOUR personal max bet by +5,000 XP. Tied to you, not a zone — it stacks, and you can NEVER lose it to level drops, even if you drop zones (a reset wipes it, like everything else). Re-buy to keep going higher.' },
     { id: 'afkspins',  name: 'SPIN WHILE AWAY', icon: '🌀', price: 500000,   rarity: 'epic',
       desc: 'Bank 100 spins that fire automatically while you are away (AFK). Live machine, multiplier and bet, on your selected skill. Wins bank XP, loot and coins; losses cost XP. Banks stack.' },
   ],
@@ -216,23 +216,28 @@ const CONFIG = {
   OFFLINE_MAX_ACTIONS: 500,
   // TRAINING COMBO: fast consecutive taps build a combo → bonus XP on EVERY finished action.
   // The chain PERSISTS through completions (it no longer resets each action), but it
-  // ROLLS OFF while you're idle: every COMBO_DECAY_MS without a tap the streak loses 1
-  // point (down to 0), so you have to keep tapping to hold the bonus. A tap always
-  // re-anchors the clock and extends the surviving streak.
+  // ROLLS OFF while you're idle: after COMBO_DECAY_TICKS (3) ticks without a tap the
+  // streak drops a FLAT 1 point PER TICK (steady, no acceleration), measured continuously
+  // from the last tap — so a stale chain can't become a lasting buff, while a fresh
+  // chain gets a full 3-tick breather. A tap re-anchors the clock and extends the streak.
   COMBO_MAX: 10,
-  COMBO_BONUS_PER: 0.05,
-  COMBO_BONUS_MAX: 0.20,
   COMBO_MIN: 3,
-  COMBO_DECAY_MS: 1500,  // the streak loses 1 point every COMBO_DECAY_MS of inactivity (roll-off)
+  COMBO_DECAY_TICKS: 3,       // grace: 3 ticks of no taps (3 × TICK_MS) before the first point is lost; after that −1/tick
+  // --- TAP STREAK BONUS (the heat reward) ---
+  // The bonus scales SLOWLY towards 30%: every COMBO_BONUS_EVERY taps (a 50-tap block)
+  // is worth +COMBO_BONUS_PER (5%), capped at COMBO_BONUS_MAX (30% at 300 taps).
+  // 50 taps = +5% · 100 = +10% · 150 = +15% · 200 = +20% · 250 = +25% · 300+ = +30%.
+  COMBO_BONUS_EVERY: 50,      // taps per bonus step
+  COMBO_BONUS_PER: 0.05,      // +5% per 50-tap block
+  COMBO_BONUS_MAX: 0.30,      // the bonus scales up to 30% (reached at 300 taps)
   // --- TAP STREAK HEAT (visual + haptic escalation on the Train tab) ---
   // The counter now counts PAST the old cap of 10 (up to STREAK_HARD_MAX), heats up
   // through tiers (cold → warm → hot → blaze → INFERNO), and hits the INFERNO state at
   // STREAK_INFERNO taps. Every STREAK_HAPTIC_EVERY taps (50, 100, 150…) fires a haptic
-  // pulse + a sting. The bonus is still bounded — INFERNO just adds a small extra cap.
+  // pulse + a sting + the flat XP milestone. The XP bonus itself is the slow 50-tap ramp.
   STREAK_INFERNO: 50,          // taps needed to reach the INFERNO state (peak heat)
   STREAK_HAPTIC_EVERY: 50,     // vibrate/haptic pulse at every N taps (50, 100, 150…)
   STREAK_HARD_MAX: 999,        // hard safety ceiling on the raw streak (effectively unlimited)
-  STREAK_INFERNO_BONUS: 0.10,  // +10% extra XP bonus while in INFERNO (on top of the base cap)
   STREAK_XP_BONUS: 1000,       // flat XP bonus paid every STREAK_HAPTIC_EVERY taps (the 50-tap milestone)
   // --- AFK / mobile (Cash Tornado-style) ---
   AFK_IDLE_MS: 10000,      // no input for this long (while on the Train tab) = "away"
@@ -514,7 +519,7 @@ const SKILL_META = {
 };
 /* PETS — one collectible companion per skill, named after the skill it bonds with.
    Discovered by gaining XP for that skill (PET_CHANCE per grant). Each pet you own
-   adds +PET_BONUS XP and +PET_BONUS loot across the board, forever — a pure
+   adds +PET_BONUS XP and +PET_BONUS loot across the board (yours until reset) — a pure
    collection incentive that quietly scales the whole game (all 23 = +115%). */
 const PETS = {
   attack:      { name: 'Blade Hound',          icon: '🐺' },
@@ -841,15 +846,16 @@ function addHeat(delta) {
 /* ---------------- COMBO (fast-tap training streak) ----------------
    Fast taps build the combo. It PERSISTS through completions (completeAction no longer
    resets it) so momentum carries from one action into the next — but it ROLLS OFF while
-   you're idle: every COMBO_DECAY_MS without a tap the streak loses 1 point, down to 0.
-   Keep tapping to hold the bonus. Each point adds COMBO_BONUS_PER (+5%) XP to EVERY
-   finished action, up to COMBO_BONUS_MAX. */
+   you're idle (see decayCombo): after a 3-tick grace the streak drops a flat −1 point per
+   tick, measured continuously from the last tap. Keep tapping to hold the bonus.
+   The XP bonus scales SLOWLY: every COMBO_BONUS_EVERY (50) tap-block is worth
+   +COMBO_BONUS_PER (5%) XP on EVERY finished action, capped at COMBO_BONUS_MAX (30%):
+   50 taps → +5% · 100 → +10% · … · 300+ → +30%. */
 function comboBonus() {
   const n = state ? Math.max(0, Math.min(CONFIG.STREAK_HARD_MAX, state.combo || 0)) : 0;
   if (n < CONFIG.COMBO_MIN) return 0;
-  let b = Math.min(CONFIG.COMBO_BONUS_MAX, n * CONFIG.COMBO_BONUS_PER);
-  if (n >= CONFIG.STREAK_INFERNO) b = Math.min(1, b + CONFIG.STREAK_INFERNO_BONUS); // INFERNO bonus
-  return b;
+  const blocks = Math.floor(n / CONFIG.COMBO_BONUS_EVERY); // 50-tap blocks earned
+  return Math.min(CONFIG.COMBO_BONUS_MAX, blocks * CONFIG.COMBO_BONUS_PER);
 }
 function bumpCombo() {
   if (!state) return 0;
@@ -862,12 +868,13 @@ function bumpCombo() {
   const prev = state.combo || 0;
   const next = Math.min(CONFIG.STREAK_HARD_MAX, alive ? prev + 1 : 1);
   state.combo = next;
+  state.comboLost = 0;          // a tap re-anchors the idle clock (decay restarts from here)
   state.comboLast = now;
   if (streakMilestoneAt(next)) streakMilestone(next); // “every 50 taps” haptic + sting + burst
   return next;
 }
 function resetCombo() {
-  if (state) { state.combo = 0; state.comboLast = 0; }
+  if (state) { state.combo = 0; state.comboLast = 0; state.comboLost = 0; }
 }
 /* HEAT TIERS — the tap streak climbs cold → warm → hot → blaze → INFERNO.
    streakTier() drives the counter's color/animation and the combo-gauge fill. */
@@ -914,21 +921,35 @@ function streakMilestone(n) {
     if (n >= CONFIG.STREAK_INFERNO) { try { particleBurst(26, '#ff9f43'); } catch (e) {} }
   } catch (e) {}
 }
-/* The combo ROLLS OFF while you're idle: every COMBO_DECAY_MS without a tap the streak
-   loses 1 point until it fades to 0 (a gradual roll-off, not an instant drop). Driven by
-   the 1s UI interval so the Train-tab meter drains live while the player idles. Time-based
-   (not tick-count), so it is exact no matter how often the interval fires. Guarded so it
-   is safe to call before renderComboMeter exists (sandbox / early load). */
+/* How many combo points should have been lost after `idleMs` of no taps (pure, testable).
+   Grace: NOTHING is lost within the first COMBO_DECAY_TICKS (3) ticks after the last tap
+   (3 × TICK_MS = 1.8s). After the grace the streak drops a FLAT 1 point PER TICK — steady,
+   no acceleration — so a stale chain can't become a lasting buff, while a freshly-tapped
+   chain gets a full 3-tick breather. */
+function comboIdleLoss(idleMs) {
+  const TICK = CONFIG.TICK_MS;
+  const graceTicks = CONFIG.COMBO_DECAY_TICKS;
+  const graceMs = graceTicks * TICK;
+  if (!(idleMs > graceMs)) return 0;
+  return Math.max(0, Math.floor(idleMs / TICK) - graceTicks);
+}
+/* The combo ROLLS OFF while you're idle: 3-tick grace, then a FLAT −1 point per tick
+   measured continuously from the LAST TAP (not re-anchored each interval, so the drain
+   is a true steady 1/tick — never an instant drop). decayCombo() applies only the NEW
+   loss since the last call (tracked in state.comboLost), so it is exact no matter how
+   often the interval fires. Guarded so it is safe to call before renderComboMeter
+   exists (sandbox / early load). */
 function decayCombo() {
   if (!state || !state.combo) return;
   const idle = Date.now() - (state.comboLast || 0);
-  const lost = Math.floor(idle / CONFIG.COMBO_DECAY_MS);
-  if (lost <= 0) return;
-  // Bigger streaks bleed faster (rate scales with size) so a huge chain can't become a
-  // permanent buff — small streaks (<=10) still drain at the classic 1 point / window.
-  const rate = Math.max(1, Math.ceil(state.combo / 10));
-  state.combo = Math.max(0, state.combo - lost * rate);
-  state.comboLast = Date.now(); // re-anchor so the same idle window isn't charged twice
+  const totalLost = comboIdleLoss(idle);
+  if (totalLost <= 0) return;
+  const already = state.comboLost || 0;
+  const delta = totalLost - already;
+  if (delta <= 0) return;
+  state.combo = Math.max(0, state.combo - delta);
+  state.comboLost = totalLost;
+  if (state.combo <= 0) { state.comboLost = 0; state.comboLast = 0; } // faded out → fresh start on next tap
   if (typeof renderComboMeter === 'function' && currentTab === 'train') renderComboMeter();
 }
 
@@ -1257,30 +1278,33 @@ function freshState() {
     coins: CONFIG.COIN_START,      // shop currency
     boosts: {},                    // boost id -> expiry timestamp (ms)
     boostLevel: {},                // boost id -> current level (1..maxLevel) for level-scaled boosts
+    boostCooldown: {},             // boost id -> timestamp (ms) when the next ADD-TIME top-up is allowed (rate-limits "refresh at max")
     machine: 'classic',            // selected slot machine (classic | voltage | fortune)
     pot: CONFIG.POT_START,         // FORTUNE progressive pot (absolute XP)
     heat: 0,                       // win-streak heat 0..HEAT_MAX
     combo: 0,                      // fast-tap training streak 0..STREAK_HARD_MAX (heats up to INFERNO)
     comboLast: 0,                  // timestamp of the last combo tap
+    comboLost: 0,                  // points already rolled off since the last tap (decay bookkeeping)
     lastSeen: Date.now(),          // offline-training anchor
     lastInput: Date.now(),         // last user input (AFK detection)
     afk: { on: false, skill: null, method: null, since: 0 }, // live AFK run (Train tab)
     trainSel: null,                // { skill, method } last training selection (for offline run)
     daily: { last: '', streak: 0 }, // daily bonus (streak): last = local YYYY-MM-DD, streak = consecutive days
     grind: { day: '', actions: 0, claimed: false }, // daily grind goal: actions completed today + claim flag
-    autofast: false,              // AUTO FAST upgrade (permanent) — OWNED flag (spins CAN snap to the result)
+    autofast: false,              // AUTO FAST upgrade (yours until reset) — OWNED flag (spins CAN snap to the result)
     autofastOn: true,             // AUTO FAST toggle — flip fast-snap off/on; defaults ON (existing owners keep fast play)
-    lifetime: {},                 // LIFETIME ZONE: zoneId -> true (that zone never re-locks)
-    maxBetBonus: 0,             // MAX BET +5K: total permanent max-bet bonus XP — PERSONAL (not a zone), never lost
-    highestBaseEver: 0,         // highest zone BASE max-bet ever unlocked — PERSONAL, never lost (keeps the ceiling after demotion)
+    lifetime: {},                 // LIFETIME ZONE: zoneId -> true (that zone never re-locks — until reset)
+    maxBetBonus: 0,             // MAX BET +5K: total personal max-bet bonus XP — PERSONAL (not a zone), survives level drops, wiped by a reset
+    highestBaseEver: 0,         // highest zone BASE max-bet ever unlocked — PERSONAL, survives level drops (reset wipes it; keeps the ceiling after demotion)
     afkSpins: 0,                  // SPIN WHILE AWAY: banked AFK spins
     freeSpins: 0,                 // banked free slot spins (✨ Free Spin Storm blessing; cap FREE_SPIN_CAP)
     pets: {},                     // skill id -> true, when that skill's pet is discovered (each = +5% XP & loot)
     capes: {},                    // 99 MASTERY: skill id -> true, when that skill first hit level 99 (each = +1% winnings, XP locked at 99)
     blessUnlocks: {},             // ROGUELITE BLESSINGS: blessing id -> true, one-time shop unlocks that join the pool of 3
-    stats: { spins: 0, wins: 0, losses: 0, biggestWin: 0, biggestLoss: 0, coinsEarned: 0, actionsTrained: 0, gambles: 0, gambleWins: 0, crafts: 0, totalWinnings: 0, xpGambled: 0 },
+    stats: { spins: 0, wins: 0, losses: 0, biggestWin: 0, biggestLoss: 0, coinsEarned: 0, actionsTrained: 0, gambles: 0, gambleWins: 0, crafts: 0, totalWinnings: 0, xpGambled: 0,
+            jackpots: { MINOR: 0, MAJOR: 0, MEGA: 0, JACKPOT: 0 } }, // lifetime jackpots landed, per tier (Help → Your Record)
     achievements: {},               // unlocked achievement id -> unlock timestamp
-    ui: { gridCollapsed: null, haptics: true, shopCollapsed: {} },  // gridCollapsed null = decide at boot; haptics on by default; shopCollapsed: shop group id -> collapsed (all open by default)
+    ui: { gridCollapsed: null, haptics: true, shopCollapsed: {}, tutTrain: false, tutSlots: false, lowDetail: false },  // gridCollapsed null = decide at boot; haptics on by default; shopCollapsed: shop group id -> collapsed; tutTrain/tutSlots = first-run tutorials seen; lowDetail off by default (FX on) — an opt-in perf escape hatch
     legend: false,            // LEGEND mark: earned by resetting from an all-99 state; PERMANENT, drives the celestial machine skin
     legendPromptShown: false, // the all-99 "become a star" prompt has fired (once per crossing; reset to false after a wipe so a future all-99 re-triggers it)
   };
@@ -1304,6 +1328,17 @@ function load() {
     if (s.boosts && typeof s.boosts === 'object') {
       for (const [id, exp] of Object.entries(s.boosts)) if (typeof exp === 'number' && isFinite(exp)) f.boosts[id] = exp;
     }
+    // boostLevel + boostCooldown are persisted so a maxed (L5) boost stays at L5 after a reload
+    // (without this it read back as L1, re-opening a "keep buying to level up" top-up path).
+    if (s.boostLevel && typeof s.boostLevel === 'object') {
+      for (const [id, lv] of Object.entries(s.boostLevel)) {
+        const b = CONFIG.BOOSTS.find(x => x.id === id);
+        if (b && typeof lv === 'number' && isFinite(lv)) f.boostLevel[id] = Math.max(1, Math.min(boostMaxLevel(id), Math.round(lv)));
+      }
+    }
+    if (s.boostCooldown && typeof s.boostCooldown === 'object') {
+      for (const [id, t] of Object.entries(s.boostCooldown)) if (typeof t === 'number' && isFinite(t) && t > 0) f.boostCooldown[id] = t;
+    }
     if (s.daily && typeof s.daily === 'object'
         && typeof s.daily.last === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.daily.last)) {
       f.daily = { last: s.daily.last, streak: Math.max(1, Math.min(5, (s.daily.streak | 0) || 1)) };
@@ -1314,11 +1349,25 @@ function load() {
     }
     if (s.stats && typeof s.stats === 'object') {
       const n = v => (typeof v === 'number' && isFinite(v) && v >= 0) ? Math.round(v) : 0;
-      f.stats = { spins: n(s.stats.spins), wins: n(s.stats.wins), losses: n(s.stats.losses),
-                  biggestWin: n(s.stats.biggestWin), biggestLoss: n(s.stats.biggestLoss),
-                  coinsEarned: n(s.stats.coinsEarned), actionsTrained: n(s.stats.actionsTrained),
-                  gambles: n(s.stats.gambles), gambleWins: n(s.stats.gambleWins),
-                  crafts: n(s.stats.crafts), totalWinnings: n(s.stats.totalWinnings), xpGambled: n(s.stats.xpGambled) };
+      // MUTATE freshState()'s skeleton in place (never reassign f.stats) so structural
+      // keys like `jackpots` survive — reassigning used to drop them and throw inside
+      // load()'s try/catch, silently discarding the ENTIRE save on every reload.
+      f.stats.spins = n(s.stats.spins);
+      f.stats.wins = n(s.stats.wins);
+      f.stats.losses = n(s.stats.losses);
+      f.stats.biggestWin = n(s.stats.biggestWin);
+      f.stats.biggestLoss = n(s.stats.biggestLoss);
+      f.stats.coinsEarned = n(s.stats.coinsEarned);
+      f.stats.actionsTrained = n(s.stats.actionsTrained);
+      f.stats.gambles = n(s.stats.gambles);
+      f.stats.gambleWins = n(s.stats.gambleWins);
+      f.stats.crafts = n(s.stats.crafts);
+      f.stats.totalWinnings = n(s.stats.totalWinnings);
+      f.stats.xpGambled = n(s.stats.xpGambled);
+      // lifetime jackpots landed per tier — restore only known tiers (freshState provides the keys)
+      if (s.stats.jackpots && typeof s.stats.jackpots === 'object') {
+        for (const t of JACKPOT_TIERS) f.stats.jackpots[t.name] = n(s.stats.jackpots[t.name]);
+      }
     }
     if (s.achievements && typeof s.achievements === 'object') {
       for (const [id, t] of Object.entries(s.achievements))
@@ -1358,6 +1407,7 @@ function load() {
     if (typeof s.heat === 'number' && isFinite(s.heat)) f.heat = Math.max(0, Math.min(CONFIG.HEAT_MAX, Math.round(s.heat)));
     if (typeof s.combo === 'number' && isFinite(s.combo)) f.combo = Math.max(0, Math.min(CONFIG.STREAK_HARD_MAX, Math.round(s.combo)));
     if (typeof s.comboLast === 'number' && isFinite(s.comboLast)) f.comboLast = s.comboLast;
+    if (typeof s.comboLost === 'number' && isFinite(s.comboLost)) f.comboLost = Math.max(0, s.comboLost);
     if (typeof s.lastSeen === 'number' && isFinite(s.lastSeen)) f.lastSeen = s.lastSeen;
     if (typeof s.lastInput === 'number' && isFinite(s.lastInput)) f.lastInput = s.lastInput;
     if (s.afk && typeof s.afk === 'object' && s.afk.on
@@ -1375,6 +1425,9 @@ function load() {
         gridCollapsed: (typeof s.ui.gridCollapsed === 'boolean') ? s.ui.gridCollapsed : null,
         haptics: (s.ui.haptics === undefined) ? true : !!s.ui.haptics,
         shopCollapsed: (s.ui.shopCollapsed && typeof s.ui.shopCollapsed === 'object') ? s.ui.shopCollapsed : {},
+        tutTrain: (s.ui.tutTrain === true),
+        tutSlots: (s.ui.tutSlots === true),
+        lowDetail: (s.ui.lowDetail === true),
       };
     }
     // LEGEND mark + auto-prompt flag: both persist across saves (the mark is a permanent
@@ -1439,9 +1492,19 @@ function statBump(k, n = 1) {
 function statMax(k, v) {
   if (state && state.stats) state.stats[k] = Math.max(state.stats[k] || 0, v | 0);
 }
+/* Lifetime JACKPOTS LANDED — increment the per-tier counter when a win's tier is one
+   of the four jackpots (MINOR/MAJOR/MEGA/JACKPOT, from JACKPOT_TIERS). No-op for a
+   plain MINI win or a BONUS round. Single source of truth for what counts as a jackpot. */
+function bumpJackpot(name) {
+  if (!state || !state.stats || !name) return;
+  const tier = (JACKPOT_TIERS || []).find(t => t.name === name);
+  if (!tier) return; // not a jackpot tier
+  state.stats.jackpots = state.stats.jackpots || {};
+  state.stats.jackpots[name] = (state.stats.jackpots[name] || 0) + 1;
+}
 /* ---------------- ACHIEVEMENTS (lifetime milestones, one-time 🪙 rewards) ----
    Four families — crafted items, bets placed, total winnings, total XP
-   gambled — each with 5 milestones. Unlocking is permanent, idempotent, and
+   gambled — each with 5 milestones. Unlocking is permanent (survives a reset), idempotent, and
    pays a one-time coin reward the moment the threshold is crossed. */
 const ACHIEVEMENTS = [
   // crafted items (produces dropped from Train / AFK / offline)
@@ -1572,17 +1635,33 @@ function buyBoost(id) {
   const now = Date.now();
   const capMs = b.stackCap || b.dur;
   const maxLvl = b.maxLevel || 5;
-  // Already at the stacked time max? Don't charge for a ticket that can't add any time.
-  if (boostRemaining(id) >= capMs) {
-    showToast('MAX REACHED', `${b.name} is already at its max time (${fmtDur(capMs)}).`);
-    audio.lose();
-    return;
-  }
   const active = boostActive(id);
   const curLvl = active ? boostLevel(id) : 0;
   // Fresh/expired → L1. Active below max → level up. At max level → ADD TIME (re-buy at max).
   const nextLvl = curLvl >= maxLvl ? maxLvl : Math.min(maxLvl, curLvl + 1);
   const isAddTime = active && curLvl >= maxLvl;
+
+  // ADD-TIME TOP-UP COOLDOWN — the fix for "can keep buying at max". Once a max-level
+  // boost's timer has been topped to its cap, the next top-up is locked for one ticket's
+  // worth of time (b.dur). This stops the unlimited coin sink where a maxed boost could be
+  // re-bought (and re-topped to the cap) every second. Building a boost UP to its cap
+  // (leveling L1→Lmax, or the first top-ups) is NOT gated — only the refresh path is.
+  if (isAddTime) {
+    const cdUntil = (state.boostCooldown && state.boostCooldown[id]) || 0;
+    if (now < cdUntil) {
+      showToast('TOO SOON', `${b.name} top-up unlocks in ${fmtDur(cdUntil - now)}.`);
+      audio.lose();
+      return;
+    }
+  }
+
+  // Hard cap: never charge for a ticket that can't add any time (already at/over cap).
+  if (boostRemaining(id) >= capMs) {
+    showToast('MAX REACHED', `${b.name} is already at its max time (${fmtDur(capMs)}).`);
+    audio.lose();
+    return;
+  }
+
   const price = boostPriceForLevel(id, nextLvl);
   if ((state.coins || 0) < price) {
     showToast('NOT ENOUGH COINS', `Need ${fmt(price)} 🪙 for ${b.name} (L${nextLvl}).`);
@@ -1595,7 +1674,15 @@ function buyBoost(id) {
   // STACK time: extend from the current expiry (or now if expired) by one ticket's dur,
   // but never past the boost's hard cap (measured from now).
   const base = Math.max(now, (state.boosts && state.boosts[id]) || 0);
+  const capped = (base + b.dur) >= (now + capMs); // does this top-up land at the cap?
   state.boosts[id] = Math.min(base + b.dur, now + capMs);
+  // Set the top-up cooldown ONLY when a max-level top-up reaches the cap (the "refresh at
+  // max" action). Build-up top-ups that don't hit the cap don't set it, so stacking a
+  // boost UP to its cap (e.g. 8× Night Shift) still works in one go.
+  if (isAddTime && capped) {
+    state.boostCooldown = state.boostCooldown || {};
+    state.boostCooldown[id] = now + b.dur;
+  }
   audio.big();
   confetti(30);
   save();
@@ -1643,7 +1730,7 @@ function lootMult() {
    rolled — the blessing is a GIFT drawn from the pool, never a payout, so the
    hidden house edge the tables were tuned for is untouched (EV-neutral).
    Pool = the 3 free UNCOMMON gifts + every RARE/EPIC/LEGENDARY gift the player
-   has unlocked in the Shop (state.blessUnlocks, permanent). One blessing at a
+   has unlocked in the Shop (state.blessUnlocks — yours until reset). One blessing at a
    time: while any timed gift is active the trigger is suppressed. */
 function blessPool() {
   const all = CONFIG.ROGUE_BLESSINGS || [];
@@ -1722,15 +1809,53 @@ function renderBlessTimer() {
   const el = $('#buff-timer');
   if (!el) return;
   const head = el.closest ? el.closest('.machine-head') : null;
+  const mach = typeof document !== 'undefined' && document.querySelector ? document.querySelector('#machine') : null;
   const b = (typeof blessingActive === 'function') ? blessingActive() : null;
-  if (!b) { el.classList.add('hidden'); if (head) head.classList.remove('has-buff'); return; }
+  if (!b) {
+    el.classList.add('hidden');
+    if (head) head.classList.remove('has-buff');
+    // BLESSING-ACTIVE PERIMETER (item 12) goes away with the buff
+    if (mach) mach.classList.remove('bless-glow');
+    return;
+  }
   const ico = $('#bt-ico'), nm = $('#bt-name'), clk = $('#bt-clock');
   if (ico) ico.textContent = b.icon || '✨';
   if (nm) nm.textContent = b.name || 'Blessing';
   if (clk) clk.textContent = fmtDur(boostRemaining(b.id));
-  el.title = b.name || 'Active star blessing';
+  el.title = (b.name || 'Active star blessing') + ' — tap to re-read';
   el.classList.remove('hidden');
   if (head) head.classList.add('has-buff');
+  if (mach) mach.classList.add('bless-glow'); // blue lines run around the slot while it's active
+}
+/* TAP-TO-READ (item 11): the active blessing pill is tappable — a small popover
+   re-reads the blessing's name + effect + time left, anchored over the slot window. */
+let blessPopTimer = null;
+function showBlessPop() {
+  const b = (typeof blessingActive === 'function') ? blessingActive() : null;
+  if (!b) return;
+  const pop = $('#bless-pop');
+  if (!pop) return;
+  $('#bp-ico').textContent = b.icon || '✨';
+  $('#bp-name').textContent = b.name || 'Blessing';
+  $('#bp-desc').textContent = b.desc || '';
+  $('#bp-time').textContent = `${fmtDur(boostRemaining(b.id))} LEFT`;
+  const machine = $('#machine');
+  if (machine && typeof window !== 'undefined') {
+    const r = machine.getBoundingClientRect();
+    const pw = pop.offsetWidth || 280;
+    const left = Math.max(8, Math.min(window.innerWidth - pw - 8, (r.left + r.right) / 2 - pw / 2));
+    pop.style.left = left + 'px';
+    pop.style.top = Math.max(8, r.top + 40) + 'px';
+  }
+  pop.classList.remove('hidden');
+  clearTimeout(blessPopTimer);
+  blessPopTimer = setTimeout(hideBlessPop, 5000);
+}
+function hideBlessPop() {
+  const pop = $('#bless-pop');
+  if (pop) pop.classList.add('hidden');
+  clearTimeout(blessPopTimer);
+  blessPopTimer = null;
 }
 function buyBlessUnlock(id) {
   const b = (CONFIG.ROGUE_BLESSINGS || []).find(x => x.id === id);
@@ -1754,7 +1879,7 @@ function buyBlessUnlock(id) {
   renderShop();
   showToast('✨ BLESSING UNLOCKED', `${b.name} joins your blessing pool — it may show up in the ✨ 3-choice window (not every time).`);
 }
-/* AUTO-SELECT — a permanent shop toggle. When ON, the ✨ 3-choice window resolves itself
+/* AUTO-SELECT — a shop toggle (yours until reset). When ON, the ✨ 3-choice window resolves itself
    after a brief beat by auto-granting a random one of the 3 (a tap still works). */
 function blessAutoOn() {
   return !!(state && state.blessAuto);
@@ -1777,11 +1902,13 @@ function toggleBlessAuto() {
    or null to skip / let it slip away. Idempotent: a late tap or the auto
    timer racing each other can only resolve the promise ONCE. */
 let _bless = { resolve: null, timer: null, auto: false };
+let _blessSel = null; // the card selected for TAP-TO-CONFIRM (item 13) — cleared every round
 function blessTierClass(tier) { return 'bl-' + String(tier || 'UNCOMMON').toLowerCase(); }
 function runBlessingRound() {
   const choices = rollBlessChoices(3);
   const auto = !!(typeof slots !== 'undefined' && slots && slots.auto);
   _bless = { resolve: null, timer: null, auto };
+  _blessSel = null; // every round starts unselected (tap-to-confirm is fresh)
   // the 3 gift cards (tier-colored, tappable anywhere on the card)
   const holder = $('#bless-choices');
   if (holder) {
@@ -1791,11 +1918,19 @@ function runBlessingRound() {
       c.className = 'bl-choice ' + blessTierClass(b.tier);
       c.dataset.bless = b.id;
       c.setAttribute('role', 'button');
+      /* .blc-slot holds BOTH the description and the confirm pill, and CSS swaps
+         them in the SAME space (desc fades out, confirm fades in) — selecting a
+         blessing never squishes the text or grows the card. */
+      /* .blc-id is a FIXED-WIDTH block so the name never pushes the confirm pill
+         around — every card's "TAP TO CONFIRM" starts at the same x and extends the
+         same amount out, regardless of how long the blessing name is. */
       c.innerHTML = `
         <div class="blc-icon">${b.icon}</div>
-        <div class="blc-top"><span class="blc-tier">${b.tier}</span></div>
-        <div class="blc-name">${b.name}</div>
-        <div class="blc-desc">${b.desc}</div>`;
+        <div class="blc-id">
+          <span class="blc-tier">${b.tier}</span>
+          <div class="blc-name">${b.name}</div>
+        </div>
+        <div class="blc-slot"><div class="blc-desc">${b.desc}</div></div>`;
       holder.appendChild(c);
     }
   }
@@ -1835,14 +1970,45 @@ function runBlessingRound() {
     }
   });
 }
+/* TAP-TO-CONFIRM (item 13): the FIRST tap on a card SELECTS it (glow + a
+   "TAP TO CONFIRM" hint on that same card — no separate button). A SECOND tap on
+   the same card grants it. Tapping a DIFFERENT card moves the selection there,
+   so a stray first tap can never accidentally bank the wrong blessing. */
 function pickBlessing(id) {
   if (!_bless.resolve) return;
-  if (typeof audio !== 'undefined' && audio.blessPick) audio.blessPick();
-  finishBlessRound(id);
+  if (_blessSel === id) {
+    // second tap on the same card = CONFIRM
+    _blessSel = null;
+    if (typeof audio !== 'undefined' && audio.blessPick) audio.blessPick();
+    vibrate([20, 30, 50]);
+    finishBlessRound(id);
+    return;
+  }
+  // first tap = SELECT
+  _blessSel = id;
+  const holder = $('#bless-choices');
+  if (holder) {
+    holder.querySelectorAll('.bl-choice').forEach(x => {
+      const on = x.dataset.bless === id;
+      x.classList.toggle('bl-selected', on);
+      let hint = x.querySelector('.blc-confirm');
+      if (on && !hint) {
+        hint = document.createElement('div');
+        hint.className = 'blc-confirm';
+        hint.textContent = 'TAP TO CONFIRM';
+        // swap it into the SAME slot as the description (CSS hides the desc)
+        const slot = x.querySelector('.blc-slot');
+        (slot || x).appendChild(hint);
+      }
+    });
+  }
+  if (typeof audio !== 'undefined' && audio.tap) audio.tap();
+  vibrate(12);
 }
 function finishBlessRound(id) {
   if (!_bless.resolve) return; // already settled (a tap / timer race) — ignore
   clearTimeout(_bless.timer); _bless.timer = null;
+  _blessSel = null;
   if (_bless.autoPick) { clearTimeout(_bless.autoPick); _bless.autoPick = null; }
   const modal = $('#bless-modal');
   if (modal) modal.classList.add('hidden');
@@ -1852,15 +2018,15 @@ function finishBlessRound(id) {
   res(id);
 }
 
-/* ---------------- PERMANENT UPGRADES (CONFIG.UPGRADES) ----------------
-   Coin sinks that never expire:
+/* ---------------- UPGRADES (CONFIG.UPGRADES) — yours UNTIL RESET ----------------
+   Coin sinks that last the whole run (a reset wipes them, like everything else):
      · AUTO FAST (1M)        — spins snap straight to the result
      · LIFETIME ZONE (10M)   — current zone can never re-lock (one per zone)
      · MAX BET +5K (1M)      — current zone's max bet +5,000 XP (stacks)
      · SPIN WHILE AWAY (500k)— bank 100 AFK spins (stacks)
    Zone-scoped purchases apply to the zone the player is currently entitled
    to (effectiveZone), so a demotion can never claw one back. */
-/* AUTO FAST toggle — the upgrade is owned permanently (state.autofast), but the
+/* AUTO FAST toggle — the upgrade is owned for the run (state.autofast), but the
    player can flip the fast-snap OFF to enjoy the full reel spin (and back on).
    Defaults ON. The spin path checks autofastActive(), never the raw flag. */
 function autofastActive() {
@@ -1880,23 +2046,23 @@ function buyUpgrade(id) {
   if (!u || !state) return;
   const zo = effectiveZone();
   if (u.id === 'autofast') {
-    if (state.autofast) { showToast('ALREADY OWNED', 'AUTO FAST is permanent — you already have it.'); return; }
+    if (state.autofast) { showToast('ALREADY OWNED', 'AUTO FAST is yours until you reset — you already have it.'); return; }
     if ((state.coins || 0) < u.price) { showToast('NOT ENOUGH COINS', `Need ${fmt(u.price)} 🪙 for AUTO FAST.`); return; }
     state.coins -= u.price;
     state.autofast = true;
-    showToast('⏩ AUTO FAST', 'Every spin now snaps straight to the result. Forever.');
+    showToast('⏩ AUTO FAST', 'Every spin now snaps straight to the result. Yours until you reset.');
   } else if (u.id === 'lifetime') {
     if (state.lifetime && state.lifetime[zo.id]) { showToast('ALREADY SAFE', `${zo.name} is already lifetime-safe.`); return; }
     if ((state.coins || 0) < u.price) { showToast('NOT ENOUGH COINS', `Need ${fmt(u.price)} 🪙 for LIFETIME ${zo.name.toUpperCase()}.`); return; }
     state.coins -= u.price;
     state.lifetime = state.lifetime || {};
     state.lifetime[zo.id] = true;
-    showToast('🛡 LIFETIME ZONE', `${zo.name} is locked in forever — its multipliers and max bet can never re-lock.`);
+    showToast('🛡 LIFETIME ZONE', `${zo.name} is locked in until you reset — its multipliers and max bet can never re-lock.`);
   } else if (u.id === 'maxbet') {
     if ((state.coins || 0) < u.price) { showToast('NOT ENOUGH COINS', `Need ${fmt(u.price)} 🪙 for MAX BET +5K.`); return; }
     state.coins -= u.price;
-    state.maxBetBonus = (state.maxBetBonus || 0) + CONFIG.MAXBET_BONUS_STEP; // PERSONAL: stacks, never lost, never zone-scoped
-    showToast('💵 MAX BET RAISED', `Your personal max bet is now ${fmt(playerMaxBet())} XP — yours forever, in any zone.`);
+    state.maxBetBonus = (state.maxBetBonus || 0) + CONFIG.MAXBET_BONUS_STEP; // PERSONAL: stacks, survives level drops (reset wipes it), never zone-scoped
+    showToast('💵 MAX BET RAISED', `Your personal max bet is now ${fmt(playerMaxBet())} XP — yours until you reset, in any zone.`);
   } else if (u.id === 'afkspins') {
     if ((state.coins || 0) < u.price) { showToast('NOT ENOUGH COINS', `Need ${fmt(u.price)} 🪙 for SPIN WHILE AWAY.`); return; }
     state.coins -= u.price;
@@ -2054,12 +2220,12 @@ function ownsPet(skill) { return !!(state && state.pets && state.pets[skill]); }
 
 /* 99 MASTERY (the "big reward"): the first time a skill hits level 99 it earns a
    CAPE. Each cape (a) locks that skill's XP at 99 — slot losses can't take it below,
-   and (b) adds +CAPE_WIN_BONUS_PER more slot winnings. Permanent, up to 23 capes. */
+   and (b) adds +CAPE_WIN_BONUS_PER more slot winnings. Yours until reset, up to 23 capes. */
 function capeCount() { return (state && state.capes) ? Object.keys(state.capes).length : 0; }
 function ownsCape(skill) { return !!(state && state.capes && state.capes[skill]); }
 function capeWinFraction() { return (CONFIG.CAPE_99_ENABLED && state && state.capes) ? capeCount() * CONFIG.CAPE_WIN_BONUS_PER : 0; }
 /* Roll the discovery chance for a skill's pet. No-op when the feature is disabled, the
-   pet is already owned, or the roll misses. Once owned it is permanent. */
+   pet is already owned, or the roll misses. Once owned it is yours until reset. */
 function maybePetDrop(skill) {
   if (!CONFIG.PETS_ENABLED) return;
   if (!state || !state.pets) return;
@@ -2074,6 +2240,7 @@ function maybePetDrop(skill) {
    paw prints and sparkles drift down with a swaying fall (vs the square cf pieces
    and the 🪙 coin rain). The pet literally rains its own icon down the screen. */
 function petConfetti(pet) {
+  if (!fxEnabled()) return; // low-detail: skip the pet icon rain
   const box = $('#confetti');
   if (!box || !pet) return;
   const faces = [pet.icon, '🐾', pet.icon, '✨', '🐾', '💛', pet.icon, '✨'];
@@ -2105,7 +2272,7 @@ function petBanner(skill) {
   if (icon) icon.textContent = pet.icon;
   if (name) name.textContent = pet.name;
   if (sk) sk.textContent = (SKILL_META[skill] ? SKILL_META[skill].name : skill) + ' companion';
-  if (bonus) bonus.textContent = `+${pct}% XP & loot — forever`;
+  if (bonus) bonus.textContent = `+${pct}% XP & loot — yours until you reset`;
   b.classList.remove('hidden');
   if (b.offsetWidth !== undefined) void b.offsetWidth; // restart the transition
   b.classList.add('show');
@@ -2521,7 +2688,14 @@ function flashSaved() {
   b.classList.add('saving'); $('#save-label').textContent = 'Saved ✓';
   setTimeout(() => { b.classList.remove('saving'); $('#save-label').textContent = 'Save'; }, 900);
 }
+/* LOW DETAIL MODE (Help tab): when the player opts in for a weak device, the
+   graphic-heavy spawners no-op so no DOM nodes / GPU passes are created at all.
+   Off by default — the addictive FX stay on for everyone else. */
+function fxEnabled() {
+  return !(state && state.ui && state.ui.lowDetail === true);
+}
 function confetti(n = 60) {
+  if (!fxEnabled()) return; // low-detail: skip the whole particle shower
   const box = $('#confetti');
   const colors = ['#f5c542', '#3ddc84', '#4da3ff', '#a78bfa', '#ff5d6c', '#fff'];
   for (let i = 0; i < n; i++) {
@@ -2578,6 +2752,7 @@ function floatXPAtButton(text, cls, coins) {
 }
 /* Radial particle burst — gold sparks for MEGA/JACKPOT, green for claims */
 function particleBurst(n = 28, color = '#ffd97a') {
+  if (!fxEnabled()) return; // low-detail: skip the radial spark burst
   const box = $('#particles');
   if (!box) return;
   const cx = window.innerWidth / 2, cy = window.innerHeight * 0.3;
@@ -2682,14 +2857,27 @@ function whyNote(linePays) {
     const bw = (b.faces || []).includes(WILD) ? 0 : 1;
     return aw - bw;
   });
-  const parts = pays.slice(0, 3).map(lp => {
-    const faces = (lp.faces || []).map(symIcon).join(' + ');
-    return `${faces} = ${lp.run}× ${symName(lp.base)}`;
+  // GROUP identical combos (same base + same run) so three lines that all hit the
+  // same 2-of read as ONE combo tagged "×3 lines" — not the same line printed three
+  // times, which looks like a double-count bug. Distinct combos (e.g. 2× grape +
+  // 3× bell) still each show. The PAID total is unchanged; this is display-only.
+  const groups = [];
+  for (const lp of pays) {
+    const key = lp.base + '|' + lp.run;
+    let g = groups.find(x => x.key === key);
+    if (!g) { g = { key, base: lp.base, run: lp.run, faces: lp.faces, count: 1 }; groups.push(g); }
+    else g.count++;
+  }
+  const parts = groups.slice(0, 3).map(g => {
+    const faces = (g.faces || []).map(symIcon).join(' + ');
+    const label = `${faces} = ${g.run}× ${symName(g.base)}`;
+    return g.count > 1 ? `${label}  ·  ×${g.count} lines` : label;
   });
   return parts.join('   ·   ');
 }
 /* Coin rain — MEGA/JACKPOT and DOUBLE UP wins shower the screen with coins */
 function coinRain(n = 22) {
+  if (!fxEnabled()) return; // low-detail: skip the coin shower
   const box = $('#confetti');
   if (!box) return;
   for (let i = 0; i < n; i++) {
@@ -2707,6 +2895,7 @@ function coinRain(n = 22) {
    must feel like the entire device is celebrating, and each machine keeps
    its identity even at the loudest moment (gold / violet / crimson). */
 function screenFlash(color) {
+  if (!fxEnabled()) return; // low-detail: skip the full-viewport paint
   const f = $('#screen-flash');
   if (!f) return;
   if (color) f.style.setProperty('--flash', color);
@@ -2722,11 +2911,12 @@ function setTab(id) {
   $$('.tab').forEach(t => t.classList.add('hidden'));
   $(`#tab-${id}`).classList.remove('hidden');
   $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
-  // Training pauses the moment you leave the Train tab, and the tab forgets which
-  // method was selected on the way back — this stops players from re-selecting a
-  // method they no longer have the level for.
-  if (currentTab === 'train' || id === 'train') {
-    train.selectedMethod = null;
+  // AUTO-START (open tab = training begins): switching to the Train tab should
+  // immediately train the skill you have SELECTED (state.selectedSkill) at its
+  // HIGHEST UNLOCKED method — no manual re-tap needed. It survives tab switches,
+  // resumes the grind on re-entry, and re-arms every time you click over.
+  if (id === 'train') {
+    armTrainSelection();
     train.progress = 0;
     updateRing(0, 1);
     renderTrain();
@@ -2747,6 +2937,103 @@ function setTab(id) {
   if (id !== 'train') { const p = $('#xp-pop'); if (p) { clearTimeout(xpTimer); p.classList.add('hidden'); } if (typeof closeMethodDrop === 'function') closeMethodDrop(); }
   if (id !== 'help' && typeof hideAchPop === 'function') hideAchPop();
   renderGrid();
+  // FIRST-RUN COACH — once per tab, once per life. Skipped automatically once seen.
+  if (state && !state.ui.tutTrain && typeof startCoach === 'function' && coachIdle()) {
+    if (id === 'train') startCoach('train');
+  }
+  if (state && !state.ui.tutSlots && typeof startCoach === 'function' && coachIdle()) {
+    if (id === 'slots') startCoach('slots');
+  }
+}
+
+/* ---------------- FIRST-RUN TUTORIALS (spotlight coach) ----------------
+   Two short guided tours: one on the TRAIN tab (how to pick a skill + method +
+   tap to earn XP) and one on the SLOTS tab (how betting works + how to spin).
+   Classic mobile spotlight pattern: the screen dims, ONE real UI element is
+   punched out and pulsing, and a card at the bottom advances the steps with
+   NEXT / SKIP. Each tour shows exactly once (state.ui.tutTrain / tutSlots) and
+   never blocks — SKIP dismisses instantly. */
+const TUTORIALS = {
+  train: [
+    { hl: '#skill-grid-wrap', text: 'WELCOME TO RED BRIDGE! 🛠️ Slow training is where FREE XP is earned. Tap any SKILL in the bar below to pick one — try MINING.' },
+    { hl: '#method-pill', text: 'PICK A TRAINING METHOD from this pill. Higher skill levels unlock faster, richer methods — and the higher ones use the items the lower ones make.' },
+    { hl: '#action-wrap', text: 'TAP THE BIG BUTTON to speed each action up (it also trains on its own if you just wait). Keep tapping to build your 🔥 TAP STREAK for bonus XP. Now go earn some XP!' },
+  ],
+  slots: [
+    { hl: '#skill-xp-readout', text: 'THE SLOTS 🎰 — gamble your selected skill\u2019s XP for MORE XP (or lose it). The skill in the bottom bar is what you\u2019re betting.' },
+    { hl: '#line-row', text: 'SET YOUR BET like a real machine: LINES = paylines lit, PER LINE = coin size. TOTAL BET = lines × coin. MAX BET lights all 16 lines for the biggest swings.' },
+    { hl: '#machine', text: 'TAP THE REELS to SPIN. Three 🎁 anywhere = the PINWHEEL BONUS FEATURE, and the 🃏 joker substitutes for any fruit. Good luck, gambler!' },
+  ],
+};
+let coachState = { key: null, step: 0 };
+function coachIdle() { return !coachState.key; }
+function coachHolePlace(hl) {
+  const hole = $('#coach-hole');
+  if (!hole) return;
+  if (!hl) {
+    hole.classList.add('none');
+    return;
+  }
+  const el = $(hl);
+  if (!el) { hole.classList.add('none'); return; }
+  hole.classList.remove('none');
+  const place = () => {
+    if (typeof el.getBoundingClientRect !== 'function') return; // guard: mocked DOMs in tests
+    const r = el.getBoundingClientRect();
+    const pad = 8;
+    hole.style.left = Math.max(0, r.left - pad) + 'px';
+    hole.style.top = Math.max(0, r.top - pad) + 'px';
+    hole.style.width = (r.width + pad * 2) + 'px';
+    hole.style.height = (r.height + pad * 2) + 'px';
+    hole.style.borderRadius = '14px';
+  };
+  if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'center', behavior: 'smooth' }); // guard: mocked DOMs in tests
+  place();
+  setTimeout(place, 320); // re-place after the smooth scroll settles
+}
+function startCoach(key) {
+  if (!state || coachState.key || !TUTORIALS[key]) return;
+  coachState = { key, step: 0 };
+  coachRender(0);
+  const c = $('#coach');
+  if (c) { c.classList.remove('hidden'); void c.offsetWidth; c.classList.add('on'); }
+  audio.tap();
+}
+function coachRender(step) {
+  const steps = TUTORIALS[coachState.key];
+  const s = steps[step];
+  coachState.step = step;
+  const txt = $('#coach-text'); if (txt) txt.textContent = s.text;
+  const dots = $('#coach-dots');
+  if (dots) dots.innerHTML = steps.map((_, i) => `<span class="cdot${i === step ? ' on' : ''}"></span>`).join('');
+  const nxt = $('#coach-next'); if (nxt) nxt.textContent = (step === steps.length - 1) ? 'GOT IT ✓' : 'NEXT →';
+  coachHolePlace(s.hl || null);
+}
+function coachNext() {
+  if (!coachState.key) return;
+  const steps = TUTORIALS[coachState.key];
+  audio.click();
+  if (coachState.step < steps.length - 1) { coachRender(coachState.step + 1); return; }
+  coachFinish();
+}
+function coachFinish() {
+  const key = coachState.key;
+  coachState = { key: null, step: 0 };
+  const c = $('#coach');
+  if (c) { c.classList.remove('on'); setTimeout(() => c.classList.add('hidden'), 180); }
+  if (key === 'train' && state) state.ui.tutTrain = true;
+  if (key === 'slots' && state) state.ui.tutSlots = true;
+  if (state) scheduleSave();
+}
+/* REPLAY (Help tab) — jump to the tab and run the tour on demand. The seen-flags
+   stay true either way (a replay never re-arms the first-run trigger). */
+function replayCoach(key) {
+  if (!state || !TUTORIALS[key]) return;
+  if (coachState.key === key) { coachRender(0); return; } // already showing: restart it
+  if (coachState.key) coachFinish(); // another tour is up — dismiss it first
+  if (key === 'train') setTab('train');
+  else setTab('slots');
+  setTimeout(() => startCoach(key), 250); // let the tab render + settle first
 }
 
 /* ---------------- SKILL GRID (3x8) + XP POPOVER ---------------- */
@@ -2829,6 +3116,27 @@ function jackpotColorForOutcome(name, fallbackAccent) {
     BONUS: fallbackAccent || '#f5c542',
   };
   return map[name] || fallbackAccent || '#f5c542';
+}
+/* NORMAL-WIN value tier — the internal MINI tier (a plain low-fruit 3/4-of win).
+   The nameplate is colored by HOW BIG the win is relative to what you bet, using
+   the SAME metric a real slot uses: the payout as a MULTIPLE of the total stake
+   (gross ÷ totalStaked). Because both numerator and denominator scale together
+   with bet-per-line and zone, the ratio is UNVERSAL — the same 3-of on 1 line
+   reads "bigger" than the same 3-of on 16 lines, and it means the same thing
+   whether you're at x1 in Red Bridge or x10 in Varrook.
+     · LOW    = pays back under ~2× the total bet  (a small "it covered some" win)
+     · MEDIUM = 2× up to under 8× the total bet     (a proper win)
+     · HIGH   = 8× or more of the total bet          (a big swing win)
+   NAMED jackpots (MINOR/MAJOR/MEGA/JACKPOT) do NOT use this — they keep their own
+   icon colors. Pure + testable. */
+function normalWinValueTier(gross, totalStaked) {
+  const g = Math.max(0, gross || 0);
+  const st = Math.max(0, totalStaked || 0);
+  if (st <= 0) return g > 0 ? 'high' : 'low'; // no stake reference (free spin) — judge by the win itself
+  const ratio = g / st;
+  if (ratio < 2) return 'low';
+  if (ratio < 8) return 'medium';
+  return 'high';
 }
 function applyNameplateJackpotColor(color) {
   const pop = typeof $ === 'function' ? $('#xp-pop') : null;
@@ -2957,13 +3265,33 @@ function completeAction(skill, m) {
    being trained (replaces the old "GO TRAIN NOW" CTA, which is redundant here).
    Called on every render AND after each completed action so the number ticks up. */
 function refreshTrainSkillLine() {
-  const el = $('#train-skill-line');
-  if (!el) return;
+  const nameEl = $('#train-skill-name');
+  const line2 = $('#train-skill-line');
+  const line3 = $('#train-next-line');
+  if (!line2) return;
   const sk = train.skill;
-  if (!sk) { el.textContent = 'Tap a skill below to select it'; return; }
+  if (!sk) {
+    if (nameEl) nameEl.textContent = '—';
+    line2.textContent = 'Tap a skill below to select it';
+    if (line3) { line3.innerHTML = ''; line3.classList.add('hidden'); }
+    return;
+  }
   const meta = SKILL_META[sk];
-  const curXP = state.skills[sk].xp;
-  el.innerHTML = `<span class="tl-name">${meta.name}</span> · Lv ${levelFromXP(curXP)} · <span class="tl-xp">${fmt(curXP)} XP</span>`;
+  const skxp = state.skills[sk].xp;
+  const lvl = levelFromXP(skxp);
+  if (nameEl) nameEl.textContent = meta.name;
+  if (lvl >= 99) {
+    const excess = Math.max(0, skxp - CONFIG.MAX_XP);
+    line2.innerHTML = `<span class="tl-lvl">Lv 99</span> · <span class="tl-xp">${fmt(skxp)} XP</span>`;
+    line3.innerHTML = excess > 0
+      ? `<span class="tl-lvl">MAX</span> · <span class="tl-remain">${fmt(excess)} XP over 99 — farm mode</span>`
+      : `<span class="tl-lvl">MAX</span> · <span class="tl-remain">99 reached — full mastery</span>`;
+  } else {
+    const need = xpToNext(state.skills[sk]);
+    line2.innerHTML = `<span class="tl-lvl">Lv ${lvl}</span> · <span class="tl-xp">${fmt(skxp)} XP</span>`;
+    line3.innerHTML = `<span class="tl-lvl">Lv ${lvl + 1}</span> · <span class="tl-remain">${fmt(need)} XP to go</span>`;
+  }
+  if (line3) line3.classList.remove('hidden');
 }
 function startTickEngine() {
   if (train._raf) return;
@@ -3048,7 +3376,7 @@ function gainLine(html) {
   while (log.children.length > 3) log.lastChild.remove();
 }
 function updateRing(cur, total) {
-  const C = 2 * Math.PI * 92;
+  const C = 2 * Math.PI * 90; // must match the #ring SVG circle radius (r=90)
   const pct = total ? cur / total : 0;
   const rg = $('#ring-fg');
   if (!rg) return;
@@ -3244,6 +3572,34 @@ function hideSourcing() {
   const pop = $('#sourcing-pop');
   if (pop) pop.classList.add('hidden');
 }
+/* AUTO-START (Train tab): adopt the SELECTED skill (state.selectedSkill) and arm it at
+   the HIGHEST UNLOCKED method. Called when you click over to the Train tab so it always
+   begins grinding what you've picked — no manual re-tap. If the top method's materials
+   are short, cascade to the highest you CAN afford so it starts immediately (the tick
+   loop keeps auto-cycling as supplies shift). Pure-ish + sandbox-safe for unit tests. */
+function armTrainSelection() {
+  if (!state) return;
+  // 1) ADOPT THE SELECTED SKILL: the highlighted skill is the one the Train tab grinds.
+  if (state.selectedSkill && state.skills[state.selectedSkill] && train.skill !== state.selectedSkill) {
+    train.skill = state.selectedSkill;
+    train.selectedMethod = null;
+  }
+  // 2) HIGHEST METHOD UNLOCKED: top method your level allows; affordability cascade below.
+  if (train.skill && state.skills[train.skill]) {
+    const lvl = levelFromXP(state.skills[train.skill].xp);
+    const avail = (METHODS[train.skill] || []).filter(x => x.lvl <= lvl);
+    const top = avail.length ? avail[avail.length - 1] : null;
+    let pick = top;
+    if (top && !canAfford(top.needs || {})) {
+      const fb = bestAffordableMethod(train.skill);
+      if (fb) pick = fb; // start on a method you actually have supplies for
+    }
+    if (pick) {
+      train.selectedMethod = pick.id;
+      rememberTrainSelection(train.skill, pick.id);
+    }
+  }
+}
 function selectTrainSkill(skill) {
   train.skill = skill;
   train.selectedMethod = null;
@@ -3305,7 +3661,7 @@ async function demoSpin() {
   settleStrips();
   await sleep(CONFIG.REEL_SETTLE_WAIT_MS + 400);
   el.classList.remove('spinning');
-  if (outcome.name !== 'LOSS') for (const id of winLines) showWinLine(id); // the hook: a real win lands on a lit line
+  if (outcome.name !== 'LOSS') { const rmap = runMap(outcome.linePays); for (const id of winLines) showWinLine(id, rmap[id] || 4); } // the hook: a real win lands on a lit line
   $('#machine-msg').textContent = outcome.name === 'BONUS'
     ? '🎁 BONUS! TAP THE REELS TO PLAY FOR REAL'
     : 'DEMO — TAP THE REELS TO PLAY FOR REAL';
@@ -3339,8 +3695,8 @@ function playerMaxBet() {
   }
   return base;
 }
-/* LIFETIME ZONE: the best zone index the player has made permanently safe.
-   -1 when none. A lifetime zone never re-locks, even if levels drop away. */
+/* LIFETIME ZONE: the best zone index the player has made safe (for the run; a reset wipes it).
+   -1 when none. A lifetime zone never re-locks while the save lives, even if levels drop away. */
 function lifetimeZoneIndex() {
   let best = -1;
   if (state && state.lifetime) {
@@ -3354,7 +3710,7 @@ function lifetimeZoneIndex() {
 }
 // The zone a player is in, but never BETTER than their total level entitles them to.
 // If levels drop below a zone requirement, that zone's multipliers lock again —
-// UNLESS a LIFETIME ZONE upgrade has made it permanently safe.
+// UNLESS a LIFETIME ZONE upgrade has made it safe (until reset).
 function effectiveZone() {
   const unlocked = zoneForTotal(totalLevels());
   const inZone = ZONES.find(z => z.id === state.zone) || ZONES[0];
@@ -3366,7 +3722,7 @@ function effectiveZone() {
 /* ---- ZONE PICKER (tab 1 “YOU ARE IN” chip) ----
    The chip is a selector: every zone is always VISIBLE, but you can only ENTER
    a zone while it is unlocked — your total level entitles you to it, or a
-   LIFETIME ZONE upgrade has secured it permanently (and everything below it).
+   LIFETIME ZONE upgrade has secured it for the run (and everything below it).
    Dropping back down to any unlocked zone is always allowed. */
 function zoneAccessible(z) {
   if (!state || !z) return false;
@@ -3452,9 +3808,13 @@ function renderPaylines() {
   const hi = maxTotal > 0 && totalBet >= maxTotal; // at max bet → all lines full-bright
   const prevWins = (typeof document.querySelectorAll === 'function') ? document.querySelectorAll('#paylines-svg .win-line') : [];
   const winIds = [];
+  const winRuns = {};
   for (let i = 0; i < prevWins.length; i++) {
     const id = prevWins[i].getAttribute('data-line');
-    if (id && winIds.indexOf(id) < 0) winIds.push(id);
+    if (id) {
+      winRuns[id] = prevWins[i].getAttribute('data-run') || '4';
+      if (winIds.indexOf(id) < 0) winIds.push(id);
+    }
   }
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   for (const p of PAYLINE_DEFS) {
@@ -3463,16 +3823,35 @@ function renderPaylines() {
     path.setAttribute('class', 'pline ' + (active.includes(p) ? (hi ? 'hi' : 'on') : 'off'));
     svg.appendChild(path);
   }
-  for (let i = 0; i < winIds.length; i++) showWinLine(winIds[i]); // rebuild must not erase live win highlight(s)
+  for (let i = 0; i < winIds.length; i++) showWinLine(winIds[i], Number(winRuns[winIds[i]]) || 4); // rebuild must not erase live win highlight(s)
   const ro = $('#payline-readout');
   if (ro) ro.textContent = active.length + ' / ' + PAYLINE_DEFS.length + ' PAYLINES' + (hi ? ' · MAX BET' : '');
 }
-function showWinLine(lineId, dim) {
+/* Reel x-centers and row y-centers in the payline viewBox (0 0 100 216) — the exact
+   anchors the `d` strings use. These let us build a PARTIAL line that stops after the
+   reel the combo actually ran to, so the bright win-line traces ONLY the winning faces. */
+const REEL_X = [12.5, 37.5, 62.5, 87.5];
+const ROW_Y  = [36, 108, 180];
+function paylinePathD(line, run) {
+  const n = Math.max(1, Math.min(4, Math.round(run || 4)));
+  let d = 'M' + REEL_X[0] + ',' + ROW_Y[line.rows[0]];
+  for (let i = 1; i < n; i++) d += ' L' + REEL_X[i] + ',' + ROW_Y[line.rows[i]];
+  return d;
+}
+/* lineId -> run, for the paying lines only (so the win-line can stop at the last face). */
+function runMap(linePays) {
+  const m = {};
+  for (const lp of (linePays || [])) if (lp.id && (lp.pay || 0) > 0) m[lp.id] = lp.run || 4;
+  return m;
+}
+function showWinLine(lineId, run, dim) {
   const svg = $('#paylines-svg');
   if (!svg) return;
   const line = PAYLINE_DEFS.find(l => l.id === lineId) || PAYLINE_DEFS[0];
   // One path per paying line, so a spin that lights several lines shows ALL of them.
-  // dim=true → near-miss: grey, not the bright gold "win" glow.
+  // The path is TRUNCATED to the paying run (run = how many faces made the combo), so
+  // the bright line traces exactly the winning faces and no more — it can no longer
+  // sweep through the non-winning symbols on the rest of the payline. dim=true → grey.
   let w = null;
   const existing = (typeof svg.querySelectorAll === 'function') ? svg.querySelectorAll('.win-line') : [];
   for (let i = 0; i < existing.length; i++) { if (existing[i].getAttribute('data-line') === line.id) { w = existing[i]; break; } }
@@ -3481,8 +3860,9 @@ function showWinLine(lineId, dim) {
     w.setAttribute('class', 'win-line');
     svg.appendChild(w);
   }
-  w.setAttribute('d', line.d); // the exact line that paid
+  w.setAttribute('d', paylinePathD(line, run || 4)); // trace only the faces that actually paid
   w.setAttribute('data-line', line.id);
+  w.setAttribute('data-run', String(run || 4)); // remembered so a render rebuild restores the same length
   if (w.classList) w.classList.toggle('dim', !!dim);
 }
 function hideWinLine() {
@@ -3625,7 +4005,11 @@ function renderSlots() {
   // overrides the selected machine's own accent with the celestial non-gold palette.
   const mEl = $('#machine');
   if (mEl) {
-    mEl.style.setProperty('--accent', state.legend ? CONFIG.LEGEND_ACCENT : activeMachine().accent);
+    // One shared reel set, but each machine gets its own BODY tint + top light bar
+    // (classic gold / voltage violet / fortune crimson) so switching is obvious.
+    const mAccent = state.legend ? CONFIG.LEGEND_ACCENT : activeMachine().accent;
+    mEl.style.setProperty('--accent', mAccent);
+    mEl.style.setProperty('--mach-bg', mAccent);
     mEl.classList.toggle('legend', !!state.legend);
   }
 }
@@ -3715,7 +4099,7 @@ function showWelcome(grant, awayMs) {
   };
 }
 /* COMBO meter on the Train tab — fast-tap chain with its live bonus. The chain persists
-   through completions but ROLLS OFF while you're idle (1 point per COMBO_DECAY_MS). */
+   through completions but ROLLS OFF while you're idle (−1 per tick after a 3-tick grace). */
 function renderComboMeter() {
   const el = $('#combo-meter');
   if (!el) return;
@@ -3759,7 +4143,7 @@ function renderTapStreak() {
   if (bonusEl) {
     bonusEl.textContent = bonus > 0
       ? `+${Math.round(bonus * 100)}% XP${n >= CONFIG.STREAK_INFERNO ? ' · INFERNO' : ''}`
-      : (n > 0 ? `next bonus at ${CONFIG.COMBO_MIN}` : 'tap to build');
+      : (n > 0 ? `next bonus at ${CONFIG.COMBO_BONUS_EVERY} taps` : 'tap to build');
   }
   tsPrev = n;
   return { n, bonus, tier };
@@ -3946,6 +4330,7 @@ function afkGrantWin(sk, net, outcome, totalBet, potPay, isBonus) {
   if (!skillIsMaxed(sk) && gained > 0) addCoins(Math.max(1, Math.round(gained * CONFIG.COIN_RATE_WIN))); // maxed (99): no coins
   statBump('wins'); statMax('biggestWin', gained);
   if (state.stats) state.stats.totalWinnings = (state.stats.totalWinnings || 0) + gained;
+  bumpJackpot(outcome && outcome.name); // AFK-spin jackpots count toward the lifetime total too
 }
 /* ROLL-THEN-EVALUATE (real slot). Roll the 3×4 grid by per-reel FREQUENCY,
    then evaluate every ACTIVE payline left-to-right with WILDS + the fixed
@@ -4121,7 +4506,7 @@ async function spin() {
     slots.gamble = { active: !slots.auto && gross >= CONFIG.GAMBLE_MIN_NET && gross <= CONFIG.GAMBLE_MAX_NET, win: gross, streak: 0, flipping: false, skill: sk };
     showBanner({ name: 'BONUS' }, parts.join('  '), { countUp: true, paid, bonus: true, why: whyNote(outcome.linePays) });
     renderGamble();
-    for (const id of winLines) showWinLine(id);
+    { const rmap = runMap(outcome.linePays); for (const id of winLines) showWinLine(id, rmap[id] || 4); }
     highlightWinCells(outcome.linePays);
     $('#machine-msg').textContent = `BONUS ROUND ×${side}! PAID ${fmt(paid)} XP to ${SKILL_META[sk].name}`;
     $('#machine-msg').className = 'machine-msg good';
@@ -4206,6 +4591,7 @@ async function spin() {
     applyNameplateJackpotColor(jackpotColorForOutcome(outcome.name, machine.accent));
     statBump('wins'); statMax('biggestWin', gross + potPay);
     if (state.stats) state.stats.totalWinnings = (state.stats.totalWinnings || 0) + gross + potPay;
+    bumpJackpot(outcome.name); // lifetime jackpots landed (MINOR/MAJOR/MEGA/JACKPOT only)
     const parts = [];
     // The "WON <amount> XP" lives in the pinned WIN ROW above; the banner carries
     // the tier (title) + loot so the win amount isn't printed twice on one spin.
@@ -4219,9 +4605,9 @@ async function spin() {
     // any win, however small it is against your total bet.
     const gActive = !slots.auto && gross >= CONFIG.GAMBLE_MIN_NET && gross <= CONFIG.GAMBLE_MAX_NET;
     slots.gamble = { active: gActive, win: gActive ? gross : 0, streak: 0, flipping: false, skill: sk };
-    showBanner(outcome, parts.join('  '), { countUp: big, paid, why: whyNote(outcome.linePays) });
+    showBanner(outcome, parts.join('  '), { countUp: big, paid, staked, why: whyNote(outcome.linePays) });
     renderGamble();
-    for (const id of winLines) showWinLine(id); // the bright line only ever means "you won"
+    { const rmap = runMap(outcome.linePays); for (const id of winLines) showWinLine(id, rmap[id] || 4); } // the bright line traces ONLY the winning faces
     highlightWinCells(outcome.linePays); // only the paying faces glow; the rest dim
     const tierWord = outcome.name === 'JACKPOT' ? 'JACKPOT' : 'WIN'; // a fruit win is a regular WIN, never a "mini jackpot"
     $('#machine-msg').textContent = `${tierWord}! ${fmt(gross)} XP to ${SKILL_META[sk].name}${potPay ? ' + POT' : ''}`;
@@ -4468,11 +4854,23 @@ async function doGamble() {
 }
 function showBanner(tier, lootText, opts = {}) {
   const b = $('#result-banner');
-  b.classList.remove('lost', 'jackpot', 'plain', 'doubled', 'risk-lost', 'bonus');
+  b.classList.remove('lost', 'jackpot', 'plain', 'doubled', 'risk-lost', 'bonus',
+                     'win-low', 'win-medium', 'win-high', 'win-minor', 'win-major', 'win-mega', 'win-jackpot');
   if (tier.name === 'JACKPOT') b.classList.add('jackpot');
   if (opts.bonus || tier.name === 'BONUS') b.classList.add('bonus');
   const isLoss = tier.name === 'LOSS';
   if (isLoss) b.classList.add('lost');
+  // WIN COLOR — the nameplate takes the color of the result it's celebrating:
+  //  · NAMED JACKPOTS (MINOR/MAJOR/MEGA/JACKPOT) match the SAME color as their
+  //    icon in the "JACKPOTS YOU CAN WIN" strip, so the plate reads as that icon.
+  //  · NORMAL WINS (the internal MINI tier, a plain low-fruit 3/4-of) are colored
+  //    by VALUE — low=grey / medium=green / high=red — via the payout÷total-bet
+  //    ratio (universal across bet sizes & zones).
+  if (!isLoss && tier.name !== 'BONUS') {
+    const NAMED = { MINOR: 1, MAJOR: 1, MEGA: 1, JACKPOT: 1 };
+    if (NAMED[tier.name]) b.classList.add('win-' + tier.name.toLowerCase());
+    else b.classList.add('win-' + normalWinValueTier(opts.paid, opts.staked));
+  }
   // A fruit win (the internal "MINI" tier — low-fruit 3/4-of) is a REGULAR WIN,
   // not a jackpot: it reads "WIN". The named JACKPOTS are MINOR / MAJOR / MEGA /
   // JACKPOT (see the "JACKPOTS YOU CAN WIN" strip); the top tier reads
@@ -4607,8 +5005,11 @@ function renderChains() {
     const stagesHtml = c.stages.map(s => {
       const n = invCount(s.id);
       const sub = (s.subs || []).map(x => ITEMS[x] ? `<span class="chain-sub" title="also needs ${ITEMS[x].name}">+${ITEMS[x].icon}</span>` : '').join('');
-      return `<span class="chain-stage ${n > 0 ? 'held' : ''} ${s.id === c.final ? 'is-final' : ''}">
-        <span class="cs-top">${ITEMS[s.id] ? ITEMS[s.id].icon : '?'} ${ITEMS[s.id] ? ITEMS[s.id].name : s.id}${n > 0 ? ` <b class="cs-n">×${fmt(n)}</b>` : ''}${sub}</span>
+      // Every stage is a JUMP target: tap it to route the Train tab to the exact
+      // method that produces THIS item (jumpToSource picks the most accessible
+      // producer). Works for every item in the chain — raw base up to the final.
+      return `<span class="chain-stage ${n > 0 ? 'held' : ''} ${s.id === c.final ? 'is-final' : ''} chain-jumpable" role="button" data-chain-jump="${s.id}" title="Tap to jump to the method that makes ${ITEMS[s.id] ? ITEMS[s.id].name : s.id}">
+        <span class="cs-top">${ITEMS[s.id] ? ITEMS[s.id].icon : '?'} ${ITEMS[s.id] ? ITEMS[s.id].name : s.id}${n > 0 ? ` <b class="cs-n">×${fmt(n)}</b>` : ''}${sub}<span class="cs-jump" title="Tap to jump to the training method that makes this" aria-hidden="true">⚡</span></span>
         <span class="cs-skill">${s.skill && SKILL_META[s.skill] ? SKILL_META[s.skill].icon + ' ' + SKILL_META[s.skill].name : '—'}</span>
       </span>`;
     }).join('<span class="chain-arrow">→</span>');
@@ -4629,53 +5030,90 @@ function renderChains() {
       doConsume(id, Math.min(n, invCount(id)));
     });
   });
+  // wire the JUMP-TO-TRAIN affordance on every recipe stage: tapping a stage
+  // routes the Train tab to the exact method that produces THAT specific item.
+  // (jumpToSource switches tabs, selects the skill+method, and toasts the route.)
+  list.querySelectorAll('[data-chain-jump]').forEach(st => {
+    st.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = st.dataset.chainJump;
+      if (!id) return;
+      audio.click();
+      jumpToSource(id);
+    });
+  });
 }
 
+/* One pack row (raw or finished) — shared by the raw dropdown and the finished list. */
+function invRow(id) {
+  const it = ITEMS[id];
+  const n = invCount(id);
+  const row = document.createElement('div');
+  row.className = 'inv-row';
+  let btn = '';
+  if (it.kind === 'final') {
+    const refund = Math.round(it.xp * CONFIG.CONSUME_FRACTION);
+    const chainTxt = it.chain.map(c => SKILL_META[c].name).join(' + ');
+    btn = `<button class="ir-btn" data-consume="${id}" data-n="1">EAT 1</button>
+           <button class="ir-btn" data-consume="${id}" data-n="5">EAT 5</button>
+           <button class="ir-btn" data-consume="${id}" data-n="max">EAT ${n}</button>
+           <div style="font-size:9px;color:var(--dim2);margin-top:3px">+${refund} XP to ${chainTxt}</div>`;
+  } else {
+    // raw: show which method uses it
+    const usedBy = [];
+    for (const sk of SKILLS) for (const m of METHODS[sk]) if (m.needs && m.needs[id]) usedBy.push(SKILL_META[sk].name);
+    btn = `<div style="font-size:9px;color:var(--dim2);margin-top:3px">${usedBy.length ? 'Used by: ' + [...new Set(usedBy)].join(', ') : 'Slot drop'}</div>`;
+  }
+  row.innerHTML = `
+    <span class="ir-ico">${it.icon}</span>
+    <span class="ir-body">
+      <span class="ir-name"><span class="ir-count">${fmt(n)}</span> ${it.name}</span>
+      <span class="ir-meta">${it.kind === 'raw' ? 'raw ingredient · slot-droppable' : 'finished · chain ' + it.chain.join('→')}</span>
+    </span>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${btn}</div>`;
+  return row;
+}
+let invRawOpen = false; // RAW INGREDIENTS dropdown state (closed by default; survives re-renders)
 function renderInv() {
   const box = $('#inv-groups');
   box.innerHTML = '';
-  const groups = [
-    { title: 'RAW INGREDIENTS', ids: Object.keys(ITEMS).filter(id => ITEMS[id].kind === 'raw') },
-    { title: 'FINISHED GOODS — CONSUME FOR 1/10 XP', ids: Object.keys(ITEMS).filter(id => ITEMS[id].kind === 'final') },
-  ];
+  const rawRows = Object.keys(ITEMS).filter(id => ITEMS[id].kind === 'raw' && invCount(id) > 0);
+  const finalRows = Object.keys(ITEMS).filter(id => ITEMS[id].kind === 'final' && invCount(id) > 0);
   let anyAtAll = false;
-  for (const g of groups) {
-    const rows = g.ids.filter(id => invCount(id) > 0);
-    if (!rows.length) continue;
+  // ---- RAW INGREDIENTS — wrapped in a dropdown so the pack stays uncluttered ----
+  if (rawRows.length) {
+    anyAtAll = true;
+    const toggle = document.createElement('button');
+    toggle.className = 'chains-btn raw-toggle';
+    toggle.type = 'button';
+    toggle.id = 'raw-toggle';
+    toggle.setAttribute('aria-expanded', invRawOpen ? 'true' : 'false');
+    const rawTotal = rawRows.reduce((a, id) => a + invCount(id), 0);
+    toggle.innerHTML = `🧺 RAW INGREDIENTS<span class="chains-count"> (${fmt(rawTotal)})</span><span class="chains-caret">${invRawOpen ? '▴' : '▾'}</span>`;
+    toggle.addEventListener('click', () => {
+      invRawOpen = !invRawOpen;
+      const list = $('#inv-raw');
+      if (list) list.classList.toggle('hidden', !invRawOpen);
+      toggle.setAttribute('aria-expanded', invRawOpen ? 'true' : 'false');
+      const caret = toggle.querySelector('.chains-caret');
+      if (caret) caret.textContent = invRawOpen ? '▴' : '▾';
+      audio.click();
+    });
+    box.appendChild(toggle);
+    const list = document.createElement('div');
+    list.className = 'chains-list' + (invRawOpen ? '' : ' hidden');
+    list.id = 'inv-raw';
+    for (const id of rawRows) list.appendChild(invRow(id));
+    box.appendChild(list);
+  }
+  // ---- FINISHED GOODS — always visible (the consume action lives here) ----
+  if (finalRows.length) {
     anyAtAll = true;
     const head = document.createElement('div');
     head.className = 'inv-group-head';
-    head.textContent = g.title;
+    head.textContent = 'FINISHED GOODS — CONSUME FOR 1/10 XP';
     box.appendChild(head);
-    for (const id of rows) {
-      const it = ITEMS[id];
-      const n = invCount(id);
-      const row = document.createElement('div');
-      row.className = 'inv-row';
-      // consume info
-      let btn = '';
-      if (it.kind === 'final') {
-        const refund = Math.round(it.xp * CONFIG.CONSUME_FRACTION);
-        const chainTxt = it.chain.map(c => SKILL_META[c].name).join(' + ');
-        btn = `<button class="ir-btn" data-consume="${id}" data-n="1">EAT 1</button>
-               <button class="ir-btn" data-consume="${id}" data-n="5">EAT 5</button>
-               <button class="ir-btn" data-consume="${id}" data-n="max">EAT ${n}</button>
-               <div style="font-size:9px;color:var(--dim2);margin-top:3px">+${refund} XP to ${chainTxt}</div>`;
-      } else {
-        // raw: show which method uses it
-        const usedBy = [];
-        for (const sk of SKILLS) for (const m of METHODS[sk]) if (m.needs && m.needs[id]) usedBy.push(SKILL_META[sk].name);
-        btn = `<div style="font-size:9px;color:var(--dim2);margin-top:3px">${usedBy.length ? 'Used by: ' + [...new Set(usedBy)].join(', ') : 'Slot drop'}</div>`;
-      }
-      row.innerHTML = `
-        <span class="ir-ico">${it.icon}</span>
-        <span class="ir-body">
-          <span class="ir-name"><span class="ir-count">${fmt(n)}</span> ${it.name}</span>
-          <span class="ir-meta">${it.kind === 'raw' ? 'raw ingredient · slot-droppable' : 'finished · chain ' + it.chain.join('→')}</span>
-        </span>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">${btn}</div>`;
-      box.appendChild(row);
-    }
+    for (const id of finalRows) box.appendChild(invRow(id));
   }
   if (!anyAtAll) {
     box.innerHTML = '<div class="inv-empty">Your pack is empty.<br>Win raw ingredients on the <b>Slots</b>, or train on <b>Train</b> to produce your first materials.</div>';
@@ -4866,13 +5304,19 @@ function renderShop() {
     const isAddTime = active && curLvl >= maxLvl;
     const price = boostPriceForLevel(b.id, nextLvl);
     const afford = (state.coins || 0) >= price;
+    // Top-up cooldown (the "can't keep buying at max" gate): how long until the next
+    // ADD-TIME top-up is allowed. Only meaningful for a max-level (isAddTime) boost.
+    const cdUntil = (state.boostCooldown && state.boostCooldown[b.id]) || 0;
+    const inCooldown = isAddTime && Date.now() < cdUntil;
+    const cdLeft = inCooldown ? cdUntil - Date.now() : 0;
     const lvlTag = (maxLvl > 1) ? `<span class="bc-lvl ${active ? 'on' : ''}" title="Level ${curLvl || 0} of ${maxLvl}">${curLvl ? `L${curLvl}` : '—'}/${maxLvl}</span>` : '';
     const btnLabel = atCap ? 'MAXED'
+      : inCooldown ? `⏳ TOP-UP IN ${fmtDur(cdLeft)}`
       : isAddTime ? `⏰ ADD TIME · ${fmt(price)} 🪙`
       : active ? `⬆ LEVEL UP → L${nextLvl} · ${fmt(price)} 🪙`
       : `BUY · L1 · ${fmt(price)} 🪙`;
     const card = document.createElement('div');
-    card.className = 'boost-card' + (active ? ' active' : '') + (atCap ? ' maxed' : '') + (isAddTime ? ' addtime' : '');
+    card.className = 'boost-card' + (active ? ' active' : '') + (atCap ? ' maxed' : '') + (inCooldown ? ' cooling' : '') + (isAddTime ? ' addtime' : '');
     card.innerHTML = `
       <div class="bc-top">
         <span class="bc-icon">${b.icon}</span>
@@ -4882,9 +5326,9 @@ function renderShop() {
       </div>
       <div class="bc-desc">${b.desc}</div>
       <div class="bc-buy-row">
-        <button class="bc-buy" data-boost="${b.id}" ${atCap ? 'disabled' : ''}>${btnLabel}</button>
+        <button class="bc-buy" data-boost="${b.id}" ${atCap || inCooldown ? 'disabled' : ''}>${btnLabel}</button>
         <span class="bc-status ${active ? 'on' : (afford ? '' : 'poor')}">
-          ${active ? `⏳ ${fmtDur(remain)} left` : (afford ? 'Ready' : `Need ${fmt(price - (state.coins || 0))} more 🪙`)}
+          ${inCooldown ? `⏳ top-up in ${fmtDur(cdLeft)}` : (active ? `⏳ ${fmtDur(remain)} left` : (afford ? 'Ready' : `Need ${fmt(price - (state.coins || 0))} more 🪙`))}
         </span>
       </div>`;
     const btn = card.querySelector('[data-boost]');
@@ -4948,11 +5392,11 @@ function renderShop() {
     list.appendChild(shopGroup('blessings', '✨', 'Blessing Pool', `${bOwned}/${bAll.length} unlocked`, blessBody));
   }
 
-  // ===== 5) PERMANENT UPGRADES — coin sinks that never expire =============
+  // ===== 5) UPGRADES — coin sinks, yours until reset ======================
   const zo = effectiveZone();
   const upgBody = document.createElement('div');
   for (const u of CONFIG.UPGRADES) {
-    let owned = false, extra = 'PERMANENT', btnDisabled = false;
+    let owned = false, extra = 'UNTIL RESET', btnDisabled = false;
     if (u.id === 'autofast') {
       owned = !!state.autofast;
       const afOn = state.autofastOn !== false;
@@ -4960,7 +5404,7 @@ function renderShop() {
       // it checks coins and toasts if short). Owned → the toggle path handles it,
       // so this disabled flag only ever matters pre-purchase: keep it buyable.
       btnDisabled = false;
-      extra = owned ? (afOn ? 'ON · YOURS FOREVER' : 'OFF · YOURS FOREVER') : 'ONE-TIME · PERMANENT';
+      extra = owned ? (afOn ? 'ON · UNTIL RESET' : 'OFF · UNTIL RESET') : 'ONE-TIME · UNTIL RESET';
     } else if (u.id === 'lifetime') {
       owned = !!(state.lifetime && state.lifetime[zo.id]);
       btnDisabled = owned;
@@ -4980,7 +5424,7 @@ function renderShop() {
       : `<button class="bc-buy" data-upg="${u.id}" ${btnDisabled ? 'disabled' : ''}>${owned ? '✓ OWNED' : `BUY · ${fmt(u.price)} 🪙`}</button>`;
     const upgStatus = afOwnedToggle
       ? (afOn ? 'fast spins on' : 'full reels on')
-      : (owned ? 'yours forever' : (afford ? 'Ready' : `Need ${fmt(u.price - (state.coins || 0))} more 🪙`));
+      : (owned ? 'yours until reset' : (afford ? 'Ready' : `Need ${fmt(u.price - (state.coins || 0))} more 🪙`));
     const card = document.createElement('div');
     card.className = 'boost-card upgrade rarity-' + u.rarity + (owned ? ' maxed' : '');
     card.innerHTML = `
@@ -5008,7 +5452,7 @@ function renderShop() {
     if (u.id === 'afkspins') return (state.afkSpins || 0) > 0;
     return false;
   }).length;
-  list.appendChild(shopGroup('upgrades', '🏆', 'Permanent Upgrades', ownU > 0 ? `${ownU} owned` : `${CONFIG.UPGRADES.length} available`, upgBody));
+  list.appendChild(shopGroup('upgrades', '🏆', 'Upgrades · until reset', ownU > 0 ? `${ownU} owned` : `${CONFIG.UPGRADES.length} available`, upgBody));
 }
 /* Live countdowns for active boosts (1s cadence; only touches the DOM on the Shop tab) */
 function tickBoosts() {
@@ -5032,12 +5476,26 @@ function tickBoosts() {
   // covers all of them (free / banked blessings have no timer).
   const _timedBless = (CONFIG.ROGUE_BLESSINGS || []).filter(b => !b.free && b.bank !== true);
   for (const b of CONFIG.BOOSTS.concat(_timedBless)) {
+    const card = list.querySelector(`[data-boost="${b.id}"]`)?.closest('.boost-card')
+                || list.querySelector(`[data-bless="${b.id}"]`)?.closest('.boost-card');
+    if (!card) continue;
+    // TOP-UP COOLDOWN ("can't keep buying at max"): while it runs, show the unlock
+    // countdown; when it clears, re-render once so the button flips back to ADD TIME.
+    const cdUntil = (state.boostCooldown && state.boostCooldown[b.id]) || 0;
+    const isAddTime = boostActive(b.id) && boostLevel(b.id) >= boostMaxLevel(b.id);
+    const inCooldown = isAddTime && Date.now() < cdUntil;
+    if (inCooldown) {
+      const st = card.querySelector('.bc-status');
+      if (st) st.textContent = `⏳ top-up in ${fmtDur(cdUntil - Date.now())}`;
+      card.dataset.cooling = '1';
+      anyActive = true;
+      continue;
+    }
+    if (card.dataset.cooling === '1') { card.dataset.cooling = ''; renderShop(); continue; } // cooldown just cleared
     const remain = boostRemaining(b.id);
     if (remain > 0) {
       anyActive = true;
-      const card = list.querySelector(`[data-boost="${b.id}"]`)?.closest('.boost-card')
-                  || list.querySelector(`[data-bless="${b.id}"]`)?.closest('.boost-card');
-      const st = card && card.querySelector('.bc-status');
+      const st = card.querySelector('.bc-status');
       if (st) st.textContent = `⏳ ${fmtDur(remain)} left`;
     }
   }
@@ -5111,8 +5569,8 @@ function renderHelp() {
         </div>`).join('')}
       <div class="pay-row t-bonus">
         <div class="pay-left">
-          <div class="pay-tier">BONUS ROUND</div>
-          <div class="pay-pattern">3 🎁 gifts ANYWHERE on the reels (paylines don't matter) → spin the pinwheel</div>
+          <div class="pay-tier">PINWHEEL BONUS FEATURE</div>
+          <div class="pay-pattern">3 🎁 gifts ANYWHERE on the reels (paylines don't matter) → spin the pinwheel bonus wheel</div>
           <div class="pay-syms"><span class="sym-chip bonus-chip">🎁</span><span class="sym-chip bonus-chip">🎁</span><span class="sym-chip bonus-chip">🎁</span></div>
         </div>
         <div class="pay-right"><div class="pay-mult">WHEEL</div><div class="pay-net">each machine has its own wheel — see below</div></div>
@@ -5198,7 +5656,22 @@ function renderHelpStats() {
     ['DOUBLE UPS', fmt(s.gambles || 0) + (s.gambles ? ` · ${Math.round(((s.gambleWins || 0) / s.gambles) * 100)}% heads` : '—')],
     ['TOTAL LEVEL', fmt(totalLevels())],
   ];
-  box.innerHTML = cells.map(([k, v]) => `<div class="hs-cell"><span class="hs-k">${k}</span><span class="hs-v">${v}</span></div>`).join('');
+  // LIFETIME JACKPOTS LANDED — per-tier counts, single source of truth = JACKPOT_TIERS.
+  // No slot-source breakdown (per the request) — just "any jackpot you land, counted."
+  const jk = (s.jackpots && typeof s.jackpots === 'object') ? s.jackpots : {};
+  const jkTotal = (JACKPOT_TIERS || []).reduce((a, t) => a + (jk[t.name] | 0), 0);
+  const jkRows = (JACKPOT_TIERS || []).map(t => {
+    const c = jk[t.name] | 0;
+    return `<div class="hs-jk ${t.cls}${c ? ' hit' : ''}">` +
+      `<span class="hs-jk-ico">${t.icon}</span>` +
+      `<span class="hs-jk-name">${t.name}</span>` +
+      `<span class="hs-jk-val">${fmt(c)}</span>` +
+      `</div>`;
+  }).join('');
+  box.innerHTML = cells.map(([k, v]) => `<div class="hs-cell"><span class="hs-k">${k}</span><span class="hs-v">${v}</span></div>`).join('')
+    + `<div class="hs-jk-head">JACKPOTS LANDED · LIFETIME</div>`
+    + `<div class="hs-jk-sub">${jkTotal ? `${fmt(jkTotal)} landed across all jackpots` : 'No jackpots landed yet — keep the reels turning'}</div>`
+    + `<div class="hs-jk-grid">${jkRows}</div>`;
 }
 
 /* ---------------- HELP : ACHIEVEMENTS (milestones + progress) ---------------- */
@@ -5461,9 +5934,30 @@ function init() {
   });
   if ($('#bl-close')) $('#bl-close').addEventListener('click', (e) => { e.stopPropagation(); audio.click(); finishBlessRound(null); });
 
+  // BLESSING PILL (top-right of the slot) — TAP-TO-READ: re-read the active
+  // blessing's effect + time left. Tapping again closes it.
+  if ($('#buff-timer')) $('#buff-timer').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const el = $('#buff-timer');
+    if (el.classList.contains('hidden')) return;
+    const pop = $('#bless-pop');
+    if (pop && !pop.classList.contains('hidden')) { hideBlessPop(); return; }
+    audio.click();
+    vibrate(10);
+    showBlessPop();
+  });
+
   // GO TRAIN NOW — the nameplate button (works on every tab; the popover lives outside
   // all tabs and the skill grid, so no tap-to-spin / grid handler intercepts it)
   if ($('#xp-pop-train')) $('#xp-pop-train').addEventListener('click', (e) => { e.stopPropagation(); goTrainNow(); });
+
+  // FIRST-RUN COACH — NEXT advances (last step = GOT IT), SKIP dismisses now.
+  if ($('#coach-next')) $('#coach-next').addEventListener('click', coachNext);
+  if ($('#coach-skip')) $('#coach-skip').addEventListener('click', coachFinish);
+
+  // TUTORIAL REPLAY (Help tab) — re-run either tour on demand.
+  if ($('#btn-tut-train')) $('#btn-tut-train').addEventListener('click', () => { audio.click(); replayCoach('train'); });
+  if ($('#btn-tut-slots')) $('#btn-tut-slots').addEventListener('click', () => { audio.click(); replayCoach('slots'); });
 
   // consume all finished goods (tab4)
   $('#consume-all-btn').addEventListener('click', () => { audio.click(); consumeAllFinished(); });
@@ -5475,7 +5969,13 @@ function init() {
     if (drop.classList.contains('hidden')) openMethodDrop(); else closeMethodDrop();
     audio.click();
   });
-  // TRAIN TAB — tapping anywhere outside the pill + picker closes the dropdown
+  // TRAIN TAB — tapping the dark backdrop (anywhere outside the picker card) closes
+  // the dropdown. `#method-drop` is inset:0 with a blurred backdrop, so an "outside" tap
+  // lands ON the backdrop itself — only the inner .method-pick card should keep it open.
+  if ($('#method-drop')) $('#method-drop').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeMethodDrop(); // backdrop itself, not the card
+  });
+  // (fallback) a click that somehow escapes the whole drop also closes it
   if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('click', (e) => {
     const drop = $('#method-drop'), pill = $('#method-pill');
     if (!drop || !pill || drop.classList.contains('hidden')) return;
@@ -5505,6 +6005,9 @@ function init() {
     if (!train.skill) { renderTrain(); return; }
     const m = trainMethod();
     if (!canTrainMethod(m)) return;
+    // No base material for this method → the tap can't actually train, so it must NOT
+    // feed the COMBO streak (no free heat while out of supplies). Tactile blip only.
+    if (!canAfford(m.needs || {})) { audio.tap(); return; }
     audio.tap();
     // fast-tap chain: taps inside COMBO_TAP_WINDOW stack bonus XP on the finished action
     const chain = bumpCombo();
@@ -5586,6 +6089,27 @@ function init() {
     applyHapticState();
   }
 
+  // LOW DETAIL MODE (Help tab) — opt-in perf escape hatch. Off by default so the
+  // full FX stay on; turning it on flips the body class (CSS neutralizes the heavy
+  // animations/shadows) AND the JS spawner gate above stops creating DOM nodes.
+  if ($('#btn-lowdetail')) {
+    const ldBtn = $('#btn-lowdetail');
+    const applyLowDetail = () => {
+      const on = !!(state.ui && state.ui.lowDetail === true);
+      if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('low-detail', on);
+      ldBtn.classList.toggle('lowdetail-on', on);
+      ldBtn.setAttribute('aria-checked', on ? 'true' : 'false');
+      ldBtn.textContent = on ? '🔋 LOW DETAIL: ON' : '🔋 LOW DETAIL: OFF';
+    };
+    ldBtn.addEventListener('click', () => {
+      state.ui = state.ui || {};
+      state.ui.lowDetail = !(state.ui.lowDetail === true);
+      applyLowDetail();
+      save();
+    });
+    applyLowDetail();
+  }
+
   // LEGEND / PRESTIGE RESET — the all-99 "become a star" prompt (auto) + the Help-tab
   // double-confirm reset. Both reset paths land on the Slots tab so the reborn run
   // (and the celestial legend machine, if earned) is what the player sees.
@@ -5607,7 +6131,8 @@ function init() {
   }, 600);
 
   // AFK badge + combo meter live state (cheap, change-detected). decayCombo() rolls an
-  // idle combo off by 1 point per COMBO_DECAY_MS so the chain isn't a permanent buff.
-  setInterval(() => { renderAfkBadge(); decayCombo(); renderBlessTimer(); }, 1000);
+  // idle combo off at −1 per tick after a 3-tick grace, so the chain isn't a lasting
+  // buff. Runs on the training tick (TICK_MS) so the meter drains exactly one point per tick.
+  setInterval(() => { renderAfkBadge(); decayCombo(); renderBlessTimer(); }, CONFIG.TICK_MS);
 }
 document.addEventListener('DOMContentLoaded', init);

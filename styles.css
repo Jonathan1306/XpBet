@@ -190,6 +190,17 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
   background:linear-gradient(180deg,#232941 0%, #161b2e 100%);
   border:1px solid var(--line2);
   box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06);
+  --mach-bg:#f5c542; /* renderSlots() sets this per selected machine (classic gold / voltage violet / fortune crimson) */
+}
+/* PER-MACHINE BODY — the reels and icons stay identical, but each machine's BODY
+   picks up its own tint and a top light bar, so switching machines is obvious. */
+.machine::before{
+  content:'';position:absolute;top:0;left:18px;right:18px;height:3px;border-radius:0 0 6px 6px;
+  background:linear-gradient(90deg,transparent 0%,var(--mach-bg) 50%,transparent 100%);
+  opacity:.85;pointer-events:none;z-index:5;
+}
+@supports (background: color-mix(in srgb, red 10%, transparent)){
+  .machine{background:linear-gradient(180deg,color-mix(in srgb,var(--mach-bg) 15%,#232941) 0%,color-mix(in srgb,var(--mach-bg) 6%,#161b2e) 100%);}
 }
 .machine-head{display:flex;justify-content:center;gap:14px;padding:10px 0 8px;position:relative;transition:padding .3s ease;}
 .lamp{
@@ -202,27 +213,67 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 @keyframes lampPulse{0%,100%{opacity:.5;transform:scale(.9);}50%{opacity:1;transform:scale(1.05);}}
 .machine.spinning .lamp{animation-duration:.5s;}
 .machine.jackpot .lamp{animation-duration:.25s;background:radial-gradient(circle at 35% 30%,#fff,var(--green) 60%,#0a7a44);box-shadow:0 0 10px rgba(61,220,132,.9);}
-/* STAR BLESSING TIMER — live countdown pill at the top-right of the slot window,
-   by the lamps. Blue/teal to match the ✨ blessing FX. JS toggles .hidden and
-   .has-buff on the head; while active the lamps shift left to clear the pill. */
+/* STAR BLESSING TIMER — while a blessing is active it REPLACES the lamp strip:
+   a centered pill in the machine head (where the lights used to sit) showing the
+   blessing name + live countdown. JS toggles .hidden and .has-buff on the head. */
 .buff-timer{
-  position:absolute;top:50%;right:2px;transform:translateY(-50%);
-  display:flex;align-items:center;gap:5px;
-  padding:3px 9px;border-radius:20px;white-space:nowrap;pointer-events:none;
-  background:linear-gradient(160deg,rgba(124,182,255,.20),rgba(124,182,255,.07));
-  border:1px solid rgba(124,182,255,.55);
-  box-shadow:0 0 12px rgba(124,182,255,.42),inset 0 1px 0 rgba(255,255,255,.10);
-  animation:buffIn .28s ease-out;
+  position:relative;display:inline-flex;align-items:center;gap:7px;
+  padding:6px 15px;border-radius:22px;white-space:nowrap;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  background:linear-gradient(160deg,rgba(124,182,255,.24),rgba(124,182,255,.09));
+  border:1px solid rgba(124,182,255,.62);
+  box-shadow:0 0 16px rgba(124,182,255,.5),inset 0 1px 0 rgba(255,255,255,.12);
+  animation:buffInC .3s ease-out;
 }
-.buff-timer .bt-ico{font-size:12px;line-height:1;filter:drop-shadow(0 0 4px rgba(124,182,255,.85));}
-.buff-timer .bt-name{font-size:9.5px;font-weight:900;letter-spacing:.03em;color:#bfe0ff;max-width:60px;overflow:hidden;text-overflow:ellipsis;}
-.buff-timer .bt-clock{font-size:11px;font-weight:900;color:#eaf5ff;font-variant-numeric:tabular-nums;text-shadow:0 0 6px rgba(124,182,255,.65);}
-@keyframes buffIn{from{opacity:0;transform:translateY(-50%) scale(.82);}to{opacity:1;transform:translateY(-50%) scale(1);}}
-/* reserve room on the right so the centered lamps clear the timer pill */
-.machine-head.has-buff{padding-right:158px;}
-@media (max-height:640px){
-  .machine-head.has-buff{padding-right:140px;}
-  .buff-timer .bt-name{max-width:50px;}
+.buff-timer:active{transform:scale(.96);}
+/* BLESSING ACTIVE — hide the lamp strip; the blessing name+timer takes its place */
+.machine-head.has-buff .lamp{display:none;}
+/* BLESSING READ POPOVER — tap the pill to re-read what the active blessing does */
+.bless-pop{
+  position:fixed;z-index:85;width:280px;
+  background:var(--panel2);border:1.5px solid rgba(124,182,255,.6);border-radius:14px;
+  box-shadow:0 14px 40px rgba(0,0,0,.6), 0 0 20px rgba(124,182,255,.28);
+  padding:10px 12px 12px;animation:buffIn2 .18s ease-out;
+}
+@keyframes buffIn2{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+.bless-pop.hidden{display:none;}
+.bp-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+.bp-ico{font-size:18px;line-height:1;filter:drop-shadow(0 0 5px rgba(124,182,255,.85));}
+#bp-name{font-size:13px;font-weight:800;color:#dceeff;letter-spacing:.02em;}
+.bp-desc{font-size:11.5px;line-height:1.45;color:#a9c6e2;}
+.bp-time{margin-top:7px;font-size:9.5px;font-weight:800;letter-spacing:.1em;color:#7cd6ff;}
+/* BLESSING ACTIVE — blue energy lines run around the machine's perimeter (item 12) */
+.machine.bless-glow{
+  border-color:rgba(124,182,255,.75);
+  animation:blessPulse 1.8s ease-in-out infinite;
+}
+.machine.bless-glow::after{
+  content:'';position:absolute;inset:-1px;border-radius:19px;pointer-events:none;
+  padding:1.5px;
+  background:linear-gradient(90deg,
+    rgba(124,182,255,.06) 0%, rgba(170,216,255,.95) 25%, rgba(124,182,255,.06) 50%,
+    rgba(170,216,255,.95) 75%, rgba(124,182,255,.06) 100%);
+  background-size:200% 100%;
+  -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+          mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+          mask-composite:exclude;
+  animation:blessRun 2.6s linear infinite;
+}
+@keyframes blessRun{to{background-position:200% 0;}}
+@keyframes blessPulse{
+  0%,100%{box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 1px rgba(124,182,255,.45), 0 0 22px rgba(124,182,255,.35), 0 0 46px rgba(124,182,255,.18);}
+  50%{box-shadow:0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06), 0 0 0 2px rgba(124,182,255,.8), 0 0 30px rgba(124,182,255,.55), 0 0 62px rgba(124,182,255,.30);}
+}
+.buff-timer .bt-ico{font-size:15px;line-height:1;filter:drop-shadow(0 0 5px rgba(124,182,255,.9));}
+.buff-timer .bt-name{font-size:11.5px;font-weight:900;letter-spacing:.05em;color:#cfe6ff;text-transform:uppercase;}
+.buff-timer .bt-clock{font-size:13px;font-weight:900;color:#eaf5ff;font-variant-numeric:tabular-nums;text-shadow:0 0 6px rgba(124,182,255,.65);}
+@keyframes buffInC{from{opacity:0;transform:scale(.82);}to{opacity:1;transform:scale(1);}}
+/* narrow-screen guard: keep the name readable but compact so it never overflows the head */
+@media (max-width:360px){
+  .buff-timer{padding:5px 11px;gap:5px;}
+  .buff-timer .bt-name{font-size:10px;}
+  .buff-timer .bt-clock{font-size:12px;}
 }
 
 .reel-frame{
@@ -399,6 +450,85 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
   border-color:var(--gold);
   box-shadow:0 0 30px rgba(245,197,66,.32);
 }
+/* ===== WIN-COLOR nameplates =====
+   The nameplate takes the color of the result it's celebrating:
+   · NAMED JACKPOTS match the SAME color as their icon in the
+     "JACKPOTS YOU CAN WIN" strip (minor=blue, major=violet, mega=orange,
+     jackpot=gold) — the plate reads as that icon.
+   · NORMAL WINS (a plain low-fruit win) are value-tiered by payout÷total-bet:
+     LOW=grey · MEDIUM=green · HIGH=red. Universal across bet sizes & zones. */
+.result-banner.win-low{
+  background:linear-gradient(135deg,rgba(154,163,192,.14),rgba(154,163,192,.025));
+  border-color:rgba(154,163,192,.55);
+  box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 18px rgba(154,163,192,.20);
+}
+.result-banner.win-low .rb-tier{color:#c9d0e4;
+  text-shadow:0 0 12px rgba(154,163,192,.55),0 1px 2px rgba(0,0,0,.95),0 2px 12px rgba(0,0,0,.8);}
+.result-banner.win-low .rb-win{color:#dfe4f2;
+  text-shadow:0 0 14px rgba(154,163,192,.6),0 1px 2px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.8);}
+
+.result-banner.win-medium{
+  background:linear-gradient(135deg,rgba(61,220,132,.16),rgba(61,220,132,.03));
+  border-color:rgba(61,220,132,.6);
+  box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 22px rgba(61,220,132,.26);
+}
+.result-banner.win-medium .rb-tier{color:#eafff3;
+  text-shadow:0 0 12px rgba(61,220,132,.6),0 1px 2px rgba(0,0,0,.95),0 2px 12px rgba(0,0,0,.8);}
+.result-banner.win-medium .rb-win{color:#eafff3;
+  text-shadow:0 0 14px rgba(61,220,132,.8),0 1px 2px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.8);}
+
+.result-banner.win-high{
+  background:linear-gradient(135deg,rgba(255,93,108,.18),rgba(255,93,108,.03));
+  border-color:rgba(255,93,108,.65);
+  box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 26px rgba(255,93,108,.30);
+}
+.result-banner.win-high .rb-tier{color:#ff8a97;
+  text-shadow:0 0 12px rgba(255,93,108,.6),0 1px 2px rgba(0,0,0,.95),0 2px 12px rgba(0,0,0,.8);}
+.result-banner.win-high .rb-win{color:#ffd0d5;
+  text-shadow:0 0 14px rgba(255,93,108,.75),0 1px 2px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.8);}
+
+/* NAMED JACKPOTS — the plate color MATCHES the icon in the jackpot strip. */
+/* MINOR = a VIVID, saturated royal blue — deliberately much more saturated than the
+   pale grey of win-low, so it reads unmistakably as a BLUE win, never washed-out grey. */
+.result-banner.win-minor{
+  background:linear-gradient(135deg,rgba(37,99,235,.42),rgba(29,78,216,.12));
+  border-color:rgba(59,130,246,.9);
+  box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 30px rgba(59,130,246,.55);
+}
+.result-banner.win-minor .rb-tier{color:#4d9fff;
+  text-shadow:0 0 14px rgba(59,130,246,.9),0 1px 2px rgba(0,0,0,.95),0 2px 12px rgba(0,0,0,.8);}
+.result-banner.win-minor .rb-win{color:#7cc0ff;
+  text-shadow:0 0 16px rgba(59,130,246,.95),0 1px 2px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.8);}
+
+.result-banner.win-major{
+  background:linear-gradient(135deg,rgba(167,139,250,.17),rgba(167,139,250,.03));
+  border-color:rgba(167,139,250,.62);
+  box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 22px rgba(167,139,250,.28);
+}
+.result-banner.win-major .rb-tier{color:#d6c6ff;
+  text-shadow:0 0 12px rgba(167,139,250,.6),0 1px 2px rgba(0,0,0,.95),0 2px 12px rgba(0,0,0,.8);}
+.result-banner.win-major .rb-win{color:#e0d4ff;
+  text-shadow:0 0 14px rgba(167,139,250,.75),0 1px 2px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.8);}
+
+.result-banner.win-mega{
+  background:linear-gradient(135deg,rgba(255,159,67,.18),rgba(255,159,67,.03));
+  border-color:rgba(255,159,67,.65);
+  box-shadow:0 6px 24px rgba(0,0,0,.55),0 0 26px rgba(255,159,67,.30);
+}
+.result-banner.win-mega .rb-tier{color:#ffcf9e;
+  text-shadow:0 0 12px rgba(255,159,67,.6),0 1px 2px rgba(0,0,0,.95),0 2px 12px rgba(0,0,0,.8);}
+.result-banner.win-mega .rb-win{color:#ffe4c4;
+  text-shadow:0 0 14px rgba(255,159,67,.75),0 1px 2px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.8);}
+
+.result-banner.win-jackpot{
+  background:linear-gradient(135deg,rgba(245,197,66,.20),rgba(245,197,66,.04));
+  border-color:var(--gold);
+  box-shadow:0 0 30px rgba(245,197,66,.34),0 6px 24px rgba(0,0,0,.55);
+}
+.result-banner.win-jackpot .rb-tier{color:var(--gold2);
+  text-shadow:0 0 14px rgba(245,197,66,.7),0 1px 2px rgba(0,0,0,.95),0 2px 12px rgba(0,0,0,.8);}
+.result-banner.win-jackpot .rb-win{color:var(--gold2);
+  text-shadow:0 0 16px rgba(245,197,66,.85),0 1px 2px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.8);}
 
 /* ================= BET PANEL ================= */
 .bet-panel{
@@ -491,12 +621,20 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 #tab-train{gap:10px;position:relative;}
 .train-head{padding:2px 2px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
 .train-head-main{min-width:0;flex:1;}
-.train-title{font-family:'Cinzel',serif;font-size:17px;font-weight:900;letter-spacing:.16em;color:var(--gold2);}
+/* Train-tab header — three stacked lines: the skill title, current Lv+XP, next Lv+XP to go. */
+.train-title{font-family:'Cinzel',serif;font-size:15px;font-weight:900;letter-spacing:.07em;color:var(--gold2);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.train-title .ts-skill{color:var(--text);font-weight:900;letter-spacing:.02em;}
 .train-sub{font-size:11.5px;color:var(--dim);margin-top:4px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-/* live XP readout inside the Train-tab skill line */
-.train-sub .tl-name{color:var(--text);font-weight:800;}
+.train-sub-next{margin-top:1px;}
+/* live readout spans inside the Train-tab header lines */
+.train-sub .tl-lvl{color:var(--text);font-weight:800;}
+.train-sub .tl-remain{color:var(--green);font-weight:900;}
 .train-sub .tl-xp{color:var(--gold2);font-weight:900;font-size:12.5px;font-family:'Cinzel',serif;letter-spacing:.02em;}
 .train-sub .tl-xp::before{content:'✦ ';font-size:9px;opacity:.75;}
+@media (max-width:360px){
+  .train-title{font-size:13.5px;letter-spacing:.05em;}
+  .train-sub{font-size:10.5px;}
+}
 /* SELECTED METHOD — a single tappable pill (the dropdown trigger). Always shows the
    active method + its XP/tick reward so it's one glance away from the button. */
 .method-pill{
@@ -650,35 +788,47 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
   padding:6px 0;min-height:0;width:100%;
 }
 #action-wrap{position:relative;width:200px;height:200px;border-radius:50%;-webkit-tap-highlight-color:transparent;}
-/* the tap glow lives on a circular pseudo-ring so it can NEVER read as a square
-   box — it's a true circle that radiates outward (item 12: no more yellow box). */
+/* Tap feedback = a TRUE circular ring. A `border` on a border-radius:50% element
+   is geometrically a circle and can NEVER render as a square box the way a
+   box-shadow halo does on mobile GPUs (the old "yellow square" during spam). */
 #action-wrap::before{
-  content:'';position:absolute;inset:0;border-radius:50%;
-  box-shadow:0 0 0 0 rgba(245,197,66,0);transition:box-shadow .18s ease,opacity .18s ease;
-  pointer-events:none;opacity:0;
+  content:'';position:absolute;inset:13px;border-radius:50%;
+  border:3px solid rgba(245,197,66,0);
+  transition:border-color .12s ease,transform .12s ease;
+  pointer-events:none;
 }
 #action-wrap.tapping::before{
-  box-shadow:0 0 26px 4px rgba(245,197,66,.55);
-  opacity:1;
+  border-color:rgba(245,197,66,.9);
+  transform:scale(1.05);
 }
 #ring{position:absolute;inset:0;transform:rotate(90deg); /* start at 6 o'clock, fill 6→9→12→3→6 */}
-.ring-bg{fill:none;stroke:var(--panel2);stroke-width:10;}
+.ring-bg{fill:none;stroke:var(--panel2);stroke-width:9;}
 .ring-fg{
-  fill:none;stroke:var(--gold);stroke-width:10;stroke-linecap:round;
-  stroke-dasharray:578.05;stroke-dashoffset:578.05;
+  fill:none;stroke:var(--gold);stroke-width:9;stroke-linecap:round;
+  stroke-dasharray:565.49;stroke-dashoffset:565.49;
   transition:stroke-dashoffset .25s linear;
-  filter:drop-shadow(0 0 6px rgba(245,197,66,.6));
+  /* NO filter:drop-shadow here — mobile GPUs rasterize SVG drop-shadows into the
+     SVG's SQUARE bounding box, which is the "yellow square" halo the user kept
+     seeing behind the train button when spamming taps. The glow is now a real
+     SVG stroke circle below (geometrically it can only ever be a circle). */
 }
-/* completion beat — the ring is FULL for a moment before it resets */
-.ring-fg.done{
-  stroke:var(--gold2);
-  filter:drop-shadow(0 0 14px rgba(245,197,66,.95)) drop-shadow(0 0 4px rgba(255,255,255,.65));
+/* Circular halo: a plain SVG stroke, wider than the fg ring, drawn UNDER it.
+   Reads as a soft gold glow but is 100% circular on every renderer. */
+.ring-glow{
+  fill:none;stroke:rgba(245,197,66,.30);stroke-width:15;
+  transition:stroke .2s ease,stroke-width .2s ease;
 }
-/* Explicit top/right/bottom/left (NOT the `inset` shorthand) so the button is
-   guaranteed to fill the wrap as a perfect 168×168 square → border-radius:50%
-   is always a true circle → the gold glow is always circular, never a square box. */
+/* completion beat — the ring is FULL for a moment before it resets. The glow
+   brightens + thickens but STAYS INSIDE the 200×200 viewport (r90 + w16/2 = 98 < 100),
+   so the beat never clips to a flat square edge. */
+.ring-fg.done{stroke:var(--gold2);}
+#ring:has(#ring-fg.done) .ring-glow{stroke:rgba(255,217,122,.55);stroke-width:16;}
+/* Explicit top/right/bottom/left (NOT the `inset` shorthand) so the button is a
+   perfect 162×162 square → border-radius:50% is always a true circle. The 19px inset
+   leaves a clean dark GAP between the button (r81) and the ring (r90, inner edge 85.5),
+   so the inner circle has real PADDING instead of looking boxed in / clipped. */
 .action-btn{
-  position:absolute;top:16px;right:16px;bottom:16px;left:16px;border-radius:50%;
+  position:absolute;top:19px;right:19px;bottom:19px;left:19px;border-radius:50%;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   background:radial-gradient(circle at 35% 28%, #2a3152, #161b2e 70%);
   border:1px solid var(--line2);
@@ -689,7 +839,9 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
   outline:none;-webkit-tap-highlight-color:transparent;
 }
 .action-btn:focus,.action-btn:focus-visible{outline:none;}
-.action-btn:active,.action-btn.pulsing{transform:scale(.955);box-shadow:0 4px 18px rgba(0,0,0,.6), 0 0 20px rgba(245,197,66,.4), inset 0 2px 6px rgba(255,255,255,.06);}
+/* No gold box-shadow here — the circular ring (see #action-wrap::before) is the
+   ONLY tap glow, so spamming the button never throws a square halo behind it. */
+.action-btn:active,.action-btn.pulsing{transform:scale(.955);box-shadow:0 4px 18px rgba(0,0,0,.6), inset 0 2px 6px rgba(255,255,255,.06);}
 .action-btn.no-skill{filter:grayscale(.7) brightness(.7);}
 .ab-icon{font-size:34px;line-height:1;}
 .ab-name{font-size:13px;font-weight:800;letter-spacing:.05em;}
@@ -706,7 +858,9 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 .ts-flame{font-size:13px;line-height:1;filter:grayscale(1) opacity(.45);transition:filter .2s,transform .2s;}
 .ts-num{font-family:'Cinzel',serif;font-size:19px;font-weight:900;line-height:1;color:var(--text);}
 .ts-num.pop{animation:tsPop .22s cubic-bezier(.2,1.6,.4,1);}
-.ts-bonus{font-size:8px;font-weight:800;color:var(--dim);white-space:nowrap;max-width:62px;overflow:hidden;text-overflow:ellipsis;}
+/* No width cap / no ellipsis: the full bonus label ("+30% XP · INFERNO", "next bonus at 50 taps")
+   must always be readable, so the pill simply grows wide enough to fit it. */
+.ts-bonus{font-size:8px;font-weight:800;color:var(--dim);white-space:nowrap;text-align:center;}
 /* heat scale: cold (idle) → warm (1-9) → hot (10-24) → blaze (25-49) → INFERNO (50+) */
 .tap-streak.warm{opacity:.9;border-color:rgba(255,159,67,.42);box-shadow:0 0 10px rgba(255,159,67,.18);}
 .tap-streak.warm .ts-flame{filter:grayscale(.35) opacity(.85);}
@@ -871,9 +1025,30 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 }
 .chain-stage.held{opacity:1;background:rgba(245,197,66,.07);border-color:rgba(245,197,66,.42);}
 .chain-stage.is-final{background:rgba(61,220,132,.08);border-color:rgba(61,220,132,.55);box-shadow:0 0 10px rgba(61,220,132,.15);}
+/* Every chain stage is a JUMP-TO-TRAIN target: it reads as a tappable chip that
+   routes the Train tab to the method that makes THIS item. */
+.chain-stage.chain-jumpable{
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  user-select:none;-webkit-user-select:none;
+  transition:transform .12s ease,box-shadow .15s ease,border-color .15s ease,background .15s ease;
+}
+.chain-stage.chain-jumpable:active{
+  transform:scale(.95);
+  box-shadow:0 0 0 2px rgba(245,197,66,.6),0 0 16px rgba(245,197,66,.35);
+  border-color:var(--gold2);
+}
+/* the ⚡ jump badge — a subtle gold pulse so the tap affordance is obvious */
+.cs-jump{
+  font-size:10px;line-height:1;margin-left:2px;
+  filter:drop-shadow(0 0 4px rgba(245,197,66,.7));
+  animation:csJumpPulse 2.2s ease-in-out infinite;
+}
+@keyframes csJumpPulse{0%,100%{opacity:.55;transform:scale(1);}50%{opacity:1;transform:scale(1.18);}}
 .cs-top{font-size:12px;font-weight:800;display:flex;align-items:center;gap:4px;white-space:nowrap;}
 .cs-n{color:var(--gold2);font-weight:900;}
 .cs-skill{font-size:8.5px;font-weight:800;letter-spacing:.06em;color:var(--dim);text-transform:uppercase;white-space:nowrap;}
+.chain-stage.chain-jumpable .cs-skill{color:var(--dim2);}
+.chain-stage.chain-jumpable:active .cs-skill{color:var(--gold2);}
 .chain-arrow{font-size:15px;font-weight:900;color:var(--gold);opacity:.7;line-height:1;}
 .chain-sub{font-size:11px;opacity:.85;}
 .chain-eat{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto;width:100%;padding-top:8px;border-top:1px solid var(--line);}
@@ -927,6 +1102,19 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
   background:linear-gradient(135deg,rgba(94,129,246,.10),rgba(94,129,246,.02));
 }
 .boost-card.maxed .bc-buy{background:rgba(245,197,66,.18);border-color:var(--gold);color:var(--gold);opacity:.8;}
+/* Top-up COOLDOWN ("can't keep buying at max"): the card is locked while the
+   per-ticket cooldown runs. Reads as "wait for it to unlock", not "maxed". */
+.boost-card.cooling{
+  border-color:rgba(139,147,176,.55);
+  box-shadow:0 0 14px rgba(139,147,176,.18);
+  opacity:.8;
+}
+.boost-card.cooling .bc-buy{
+  background:linear-gradient(180deg,#465073 0%,#333c58 45%,#232a3e 100%);
+  border-color:#5b6690;color:#c7cdea;
+  box-shadow:0 3px 0 #1a2030, 0 6px 14px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.boost-card.cooling .bc-status{color:#8b93b0;}
 /* AUTO FAST toggle — green = fast-snap ON, slate = full reels (OFF). Higher
    specificity than the generic .boost-card.maxed .bc-buy dim so the state reads. */
 .boost-card.maxed .bc-buy.af-on{
@@ -965,6 +1153,7 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
   background:linear-gradient(180deg,transparent,rgba(21,26,43,.95) 30%);
   border-top:1px solid var(--line);
   z-index:25;
+  position:relative; /* anchor for the absolutely-positioned grid overlay (bottom:100%) */
   transition:padding .3s ease;
 }
 /* The always-visible bar — doubles as the expand/collapse toggle. */
@@ -1028,13 +1217,20 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
 }
 @keyframes sgNudge{0%,100%{transform:rotate(180deg) translateY(0);}50%{transform:rotate(180deg) translateY(-2px);}}
 
-/* the 3x8 grid itself — animates open/closed. Collapsed = height 0, clipped. */
+/* the 3x8 grid — a floating OVERLAY. It's taken OUT of the document flow and anchored
+   above the toggle bar, so opening it COVERS the tab content behind it instead of pushing
+   everything up (the old in-flow grid forced the flex:1 tab to shrink). It grows upward
+   from the bar. Collapsed = height 0, clipped. */
 .skill-grid{
+  position:absolute;left:10px;right:10px;bottom:100%; /* inset to match the toggle bar's padding */
   display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));
-  gap:5px;height:268px;margin-top:8px;opacity:1;overflow:hidden;
-  transition:height .32s ease,opacity .24s ease,margin-top .32s ease;
+  gap:5px;height:268px;margin-bottom:8px;opacity:1;overflow:hidden;
+  padding:10px;background:#12151f; /* solid, fully opaque — covers the content behind it */
+  border:1px solid var(--line2);border-radius:14px 14px 0 0;
+  box-shadow:0 -12px 44px rgba(0,0,0,.55);
+  transition:height .32s ease,opacity .24s ease,margin-bottom .32s ease;
 }
-#app.grid-collapsed .skill-grid{height:0;opacity:0;margin-top:0;pointer-events:none;}
+#app.grid-collapsed .skill-grid{height:0;opacity:0;margin-bottom:0;padding:0;border-width:0;box-shadow:none;pointer-events:none;}
 .sg-cell{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   padding:3px 2px;
@@ -1073,7 +1269,7 @@ button.zone-chip:active{transform:scale(.96);box-shadow:0 1px 4px rgba(245,197,6
   .skill-grid{
     grid-template-columns:repeat(4,minmax(0,1fr));
     grid-template-rows:repeat(6,minmax(0,1fr));
-    height:min(390px,56vh);gap:5px;margin-top:6px;
+    height:min(390px,56vh);gap:5px;margin-bottom:6px;left:8px;right:8px;
   }
   .sg-cell{gap:1px;padding:3px 3px;border-radius:9px;}
   .sg-cell .sc-icon{font-size:18px;line-height:1;}
@@ -1829,6 +2025,8 @@ button.hm-toggle{width:100%;border:none;background:transparent;cursor:pointer;co
 .help-stats{
   display:grid;grid-template-columns:1fr 1fr;gap:8px;
 }
+/* small breather between the last stat row and the note below it */
+.help-stats + .help-note{margin-top:12px;}
 .hs-cell{
   background:var(--panel);border:1px solid var(--line);border-radius:12px;
   padding:10px 12px;display:flex;flex-direction:column;gap:3px;
@@ -1838,6 +2036,38 @@ button.hm-toggle{width:100%;border:none;background:transparent;cursor:pointer;co
 .hs-cell:nth-child(1) .hs-v{color:var(--gold2);}
 .hs-cell:nth-child(3) .hs-v{color:var(--green);}
 .hs-cell:nth-child(4) .hs-v{color:var(--red);}
+/* --- LIFETIME JACKPOTS LANDED (Help → Your Record) --- */
+.hs-jk-head{
+  margin-top:12px;font-size:9px;font-weight:900;letter-spacing:.16em;
+  color:var(--dim);text-transform:uppercase;
+  border-top:1px solid var(--line);padding-top:11px;
+}
+.hs-jk-sub{font-size:10.5px;font-weight:700;color:var(--dim2);margin-top:3px;}
+/* LIFETIME JACKPOT STRIP — same single-row compact strip as the tab-1 jackpot row:
+   all four tiers side by side (icon / name / value), each a flex:1 cell. */
+.hs-jk-grid{display:flex;gap:6px;margin-top:9px;}
+.hs-jk{
+  flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:7px 4px;opacity:.6;transition:opacity .2s, box-shadow .2s;
+}
+.hs-jk.hit{opacity:1;}
+.hs-jk-ico{font-size:18px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5));}
+.hs-jk-name{font-size:7.5px;font-weight:900;letter-spacing:.08em;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.hs-jk-val{font-size:15px;font-weight:800;color:var(--text);}
+/* tier accents — same palette as the jackpot strip, so a landed tier reads as "won" */
+.hs-jk.jk-minor .hs-jk-name{color:var(--blue);}
+.hs-jk.jk-minor.hit .hs-jk-val{color:var(--blue);}
+.hs-jk.jk-major .hs-jk-name{color:var(--violet);}
+.hs-jk.jk-major.hit .hs-jk-val{color:var(--violet);}
+.hs-jk.jk-mega{border-color:rgba(255,159,67,.5);}
+.hs-jk.jk-mega .hs-jk-name{color:#ff9f43;}
+.hs-jk.jk-mega.hit .hs-jk-val{color:#ffcf9e;}
+.hs-jk.jk-jackpot{border-color:var(--gold);background:linear-gradient(135deg,rgba(245,197,66,.16),var(--panel2));}
+.hs-jk.jk-jackpot .hs-jk-name{color:var(--gold2);}
+.hs-jk.jk-jackpot .hs-jk-val{color:var(--gold2);font-size:19px;}
+.hs-jk.jk-jackpot.hit{box-shadow:0 0 14px rgba(245,197,66,.3);}
+@media (max-width:380px){.hs-jk-ico{font-size:16px;}.hs-jk-val{font-size:13px;}}
 
 /* SPIN WHILE AWAY — banked-spin chip next to the spin controls (Slots tab) */
 .afk-spin-chip{
@@ -1874,7 +2104,7 @@ button.hm-toggle{width:100%;border:none;background:transparent;cursor:pointer;co
 /* active relic — the card glows with its tier while the timer runs */
 .boost-card.relic.active .bc-icon{animation:relicPulse 1.6s ease-in-out infinite;}
 .boost-card.relic.active .bc-status{color:var(--gold2);}
-/* --- PERMANENT UPGRADES (Shop) --- */
+/* --- UPGRADES (Shop) — yours until reset --- */
 .boost-card.upgrade{background:linear-gradient(160deg,rgba(167,139,250,.07),var(--panel));}
 .boost-card.rarity-epic{border-color:rgba(167,139,250,.5);}
 .boost-card.rarity-legendary{
@@ -2109,10 +2339,35 @@ button.hm-toggle{width:100%;border:none;background:transparent;cursor:pointer;co
   border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--bl-border,rgba(124,214,255,.4));
   filter:drop-shadow(0 0 6px var(--bl-glow,rgba(124,214,255,.55)));
 }
-.blc-top{display:flex;align-items:center;gap:8px;}
+/* .blc-id = FIXED-WIDTH left block (icon already fixed at 44px). Pinning the tier+name
+   to a constant width means the "TAP TO CONFIRM" pill on every card starts at the SAME x
+   and extends the SAME amount out — the name can wrap, but it can never shove the pill
+   to a different position. */
+.blc-id{flex:0 0 116px;display:flex;flex-direction:column;gap:2px;min-width:0;}
 .blc-tier{font-size:9.5px;font-weight:800;letter-spacing:.14em;color:var(--bl-border,rgba(124,214,255,.7));text-transform:uppercase;}
-.blc-name{font-weight:800;font-size:15px;letter-spacing:.02em;margin-top:1px;color:#eaf6ff;}
-.blc-desc{font-size:12px;line-height:1.35;color:#9fc0da;margin-top:3px;}
+.blc-name{font-weight:800;font-size:15px;letter-spacing:.02em;color:#eaf6ff;line-height:1.16;word-break:break-word;}
+.blc-desc{font-size:12px;line-height:1.35;color:#9fc0da;margin-top:3px;transition:opacity .12s ease;}
+/* TAP-TO-CONFIRM (item 13): first tap SELECTS the card (glow + confirm pill on the same
+   card), second tap on the same card CONFIRMS it. No separate button. The pill and the
+   description SWAP in the same space — the text is hidden, never squished beside the pill. */
+.blc-slot{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0;align-items:flex-start;justify-content:center;}
+.bl-choice.bl-selected .blc-desc{display:none;}
+.bl-choice.bl-selected{
+  transform:scale(1.015);
+  border-color:#fff;
+  box-shadow:0 0 0 2px var(--bl-border,rgba(124,214,255,.9)), 0 0 26px var(--bl-glow,rgba(124,214,255,.55)), inset 0 0 18px rgba(255,255,255,.06);
+}
+.blc-confirm{
+  align-self:flex-start;white-space:nowrap;
+  font-size:10.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;
+  color:#0b1020;background:linear-gradient(90deg,#bfe4ff,#7cd6ff,#bfe4ff);
+  background-size:200% 100%;padding:6px 14px;border-radius:8px;
+  animation:confirmPulse 1.1s ease-in-out infinite;
+}
+@keyframes confirmPulse{
+  0%,100%{box-shadow:0 0 8px rgba(124,214,255,.55);}
+  50%{box-shadow:0 0 18px rgba(124,214,255,.95);}
+}
 /* tier palettes (same semantic ramp as the shop relics) */
 .bl-choice.bl-uncommon{--bl-border:rgba(124,182,255,.55);--bl-glow:rgba(124,182,255,.5);}
 .bl-choice.bl-rare{--bl-border:rgba(185,160,255,.62);--bl-glow:rgba(185,160,255,.55);}
@@ -2306,6 +2561,20 @@ button.hm-toggle{width:100%;border:none;background:transparent;cursor:pointer;co
 
 /* Help-tab reset section — the destructive button reads as a deliberate, heavy action */
 .help-reset{border-color:rgba(255,93,108,.32);background:linear-gradient(180deg,rgba(255,93,108,.06),transparent);}
+
+/* Help-tab tutorial replay — friendly, non-destructive: gold-outline buttons */
+.tut-row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;}
+.tut-btn{
+  flex:1;min-width:150px;font-family:inherit;font-weight:900;font-size:12px;letter-spacing:.08em;
+  padding:13px 14px;border-radius:12px;cursor:pointer;color:var(--gold2);
+  background:linear-gradient(180deg,rgba(245,197,66,.10),rgba(245,197,66,.03));
+  border:1.5px solid rgba(245,197,66,.45);transition:transform .08s ease, box-shadow .2s ease, background .2s ease;
+}
+.tut-btn:active{transform:scale(.97);box-shadow:0 0 18px rgba(245,197,66,.35);background:rgba(245,197,66,.16);}
+@media (max-width:380px){
+  .tut-row{flex-direction:column;}
+  .tut-btn{min-width:0;}
+}
 .reset-btn{
   width:100%;margin-top:14px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.06em;
   padding:14px 18px;border-radius:14px;cursor:pointer;color:#fff;
@@ -2317,3 +2586,105 @@ button.hm-toggle{width:100%;border:none;background:transparent;cursor:pointer;co
   .lg-title,.rs-title{font-size:20px;letter-spacing:.14em;}
   .lg-crown,.rs-ico{font-size:52px;}
 }
+
+/* ============================================================
+   FIRST-RUN COACH (spotlight tutorial) — Train tab, then Slots tab.
+   The dim layer punches a glowing spotlight around the one real UI
+   element the current step is about; the card advances with NEXT/SKIP.
+   ============================================================ */
+.coach{position:fixed;inset:0;z-index:120;pointer-events:none;}
+.coach.hidden{display:none;}
+.co-dimlayer{
+  position:fixed;left:0;top:0;width:0;height:0;border-radius:14px;
+  box-shadow:0 0 0 9999px rgba(5,7,14,.82);pointer-events:none;
+  transition:left .25s ease, top .25s ease, width .25s ease, height .25s ease;
+}
+.co-dimlayer.none{box-shadow:none;background:rgba(5,7,14,.82);left:0;top:0;width:100vw;height:100vh;border-radius:0;}
+/* the spotlight ring pulses around the highlighted element */
+.co-dimlayer{animation:coachPulse 1.3s ease-in-out infinite;}
+@keyframes coachPulse{
+  0%,100%{box-shadow:0 0 0 3px rgba(245,197,66,.95), 0 0 0 9999px rgba(5,7,14,.82);}
+  50%{box-shadow:0 0 0 8px rgba(245,197,66,.55), 0 0 0 9999px rgba(5,7,14,.82);}
+}
+.co-dimlayer.none{animation:none;}
+.co-card{
+  position:fixed;left:14px;right:14px;
+  bottom:calc(16px + env(safe-area-inset-bottom));
+  pointer-events:auto;
+  background:linear-gradient(180deg,#252b45 0%,#1a1f33 100%);
+  border:1px solid var(--line2);border-radius:16px;
+  padding:13px 15px 12px;
+  box-shadow:0 14px 44px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.06);
+  opacity:0;transform:translateY(18px);transition:opacity .22s ease, transform .22s ease;
+}
+.coach.on .co-card{opacity:1;transform:none;}
+.co-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.co-ico{font-size:15px;}
+.co-title{font-weight:900;font-size:10px;letter-spacing:.16em;color:var(--gold2);}
+.co-dots{display:flex;gap:5px;margin-left:auto;}
+.cdot{width:7px;height:7px;border-radius:50%;background:var(--line2);transition:background .2s ease;}
+.cdot.on{background:var(--gold);box-shadow:0 0 8px rgba(245,197,66,.8);}
+.co-text{font-size:13.5px;line-height:1.55;font-weight:600;color:#e8ecff;min-height:4.6em;}
+.co-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;}
+.co-skip{
+  background:none;border:none;color:var(--dim);font-weight:800;font-size:11px;
+  letter-spacing:.1em;padding:10px 12px;cursor:pointer;font-family:inherit;
+}
+.co-skip:active{color:#e8ecff;}
+.co-next{
+  background:linear-gradient(180deg,var(--gold),var(--gold-deep));border:none;color:#1a1203;
+  font-weight:900;font-size:12.5px;letter-spacing:.1em;padding:12px 22px;border-radius:12px;
+  cursor:pointer;font-family:inherit;box-shadow:0 4px 16px rgba(245,197,66,.4);transition:transform .08s ease;
+}
+.co-next:active{transform:scale(.95);}
+@media (max-width:380px){
+  .co-text{font-size:12.5px;}
+  .co-next{padding:11px 16px;font-size:11.5px;}
+}
+
+/* ============================================================
+   LOW DETAIL MODE (Help tab) — an opt-in performance escape hatch.
+   OFF by default: the full FX stay on. When the player turns it ON the
+   body.low-detail class below neutralizes the GPU-heavy decorative
+   animations & shadows, and the JS spawner gate (fxEnabled()) stops
+   creating confetti/coin/particle DOM nodes. Gameplay is untouched.
+   ============================================================ */
+.help-lowdetail{border-color:rgba(61,220,132,.28);background:linear-gradient(180deg,rgba(61,220,132,.06),transparent);}
+.lowdetail-btn{
+  width:100%;margin-top:12px;font-family:inherit;font-weight:900;font-size:13px;letter-spacing:.06em;
+  padding:13px 16px;border-radius:13px;cursor:pointer;color:var(--green);
+  background:linear-gradient(180deg,rgba(61,220,132,.10),rgba(61,220,132,.03));
+  border:1.5px solid rgba(61,220,132,.4);transition:transform .08s ease, box-shadow .2s ease, background .2s ease, color .2s ease;
+}
+.lowdetail-btn:active{transform:scale(.98);}
+.lowdetail-btn.lowdetail-on{
+  color:#062015;background:linear-gradient(180deg,#7cf0b8,#3ddc84 72%);
+  border-color:rgba(61,220,132,.9);box-shadow:0 5px 20px rgba(61,220,132,.42);
+}
+
+/* ---- When active: kill the decorative GPU costs (never the reel spin / taps / progress) ---- */
+body.low-detail .lamp{animation:none;}
+body.low-detail .sym.sym-bonus{animation:none;filter:none;}
+body.low-detail .sym.sym-bless{animation:none;filter:none;}
+body.low-detail .boost-card.relic-legendary .bc-icon{animation:none;}
+body.low-detail .boost-card.relic.active .bc-icon{animation:none;}
+body.low-detail .afk-badge{animation:none;}
+body.low-detail .combo-meter.inferno{animation:none;}
+body.low-detail .combo-meter.inferno .cm-bonus{animation:none;}
+body.low-detail .pot-display.hot .pot-value{animation:none;text-shadow:none;}
+body.low-detail .reel-frame.flash-win{animation:none;}
+body.low-detail .machine.spinning .lamp{animation:none;}
+body.low-detail .machine.jackpot .lamp{animation:none;box-shadow:0 0 6px rgba(61,220,132,.6);}
+body.low-detail .machine.jackpot .reel-frame{box-shadow:inset 0 8px 20px rgba(0,0,0,.7), 0 0 22px rgba(245,197,66,.5);}
+body.low-detail .machine.legend.jackpot .reel-frame{box-shadow:inset 0 8px 20px rgba(0,0,0,.7), 0 0 24px rgba(125,211,252,.6);}
+body.low-detail .machine.legend.jackpot .lamp{box-shadow:0 0 6px rgba(125,211,252,.6);}
+body.low-detail #confetti .coin-piece{filter:none;will-change:auto;}
+body.low-detail #confetti .pet-piece{filter:none;will-change:auto;}
+body.low-detail .sym.sym-wild{filter:none;}
+body.low-detail .boost-card.relic-legendary .bc-icon{filter:none;}
+body.low-detail .tap-streak.inferno{animation:none;}
+body.low-detail .tap-streak.blaze .ts-flame{animation:none;}
+body.low-detail .tap-streak.inferno .ts-flame{animation:none;}
+body.low-detail .machine.bless-glow{animation:none;}
+body.low-detail .machine.bless-live{animation:none;}
+body.low-detail .bl-gift{animation:none;filter:none;}

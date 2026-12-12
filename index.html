@@ -175,8 +175,9 @@
   <main id="tab-train" class="tab hidden">
     <div class="train-head">
       <div class="train-head-main">
-        <div class="train-title">SLOW TRAINING</div>
+        <div class="train-title">SLOW TRAINING: <span id="train-skill-name" class="ts-skill">—</span></div>
         <div class="train-sub" id="train-skill-line">Tap a skill below to select it</div>
+        <div class="train-sub train-sub-next hidden" id="train-next-line"></div>
       </div>
       <!-- TAP STREAK — moved OFF the button and pinned top-right so it's always visible
            while the training button stays dead-centre. +1 per tap, rolls off when idle. -->
@@ -208,8 +209,9 @@
     <div class="action-stage">
       <div id="action-wrap">
         <svg id="ring" viewBox="0 0 200 200">
-          <circle class="ring-bg" cx="100" cy="100" r="92"></circle>
-          <circle id="ring-fg" class="ring-fg" cx="100" cy="100" r="92"></circle>
+          <circle class="ring-bg" cx="100" cy="100" r="90"></circle>
+          <circle class="ring-glow" cx="100" cy="100" r="90"></circle>
+          <circle id="ring-fg" class="ring-fg" cx="100" cy="100" r="90"></circle>
         </svg>
         <button id="btn-action" class="action-btn">
           <span class="ab-icon" id="ab-icon">⛏</span>
@@ -236,8 +238,8 @@
   <main id="tab-zones" class="tab hidden">
     <div class="zones-head">
       <div class="zones-title">THE FOUR ZONES</div>
-      <div class="zones-sub">Unlocked free at total-level breakpoints. Higher zones raise your base max bet — and your personal max bet is yours forever.</div>
-      <div class="zones-personal">💵 Your <b>personal max bet</b>: <span id="zone-personal-max">—</span> — tied to you, kept forever even if you drop zones</div>
+      <div class="zones-sub">Unlocked free at total-level breakpoints. Higher zones raise your base max bet — and your personal max bet is yours until you reset.</div>
+      <div class="zones-personal">💵 Your <b>personal max bet</b>: <span id="zone-personal-max">—</span> — tied to you, kept until you reset (even if you drop zones)</div>
     </div>
     <div class="zone-list" id="zone-list"></div>
     <div class="zone-progress">
@@ -267,20 +269,20 @@
     </div>
     <div class="inv-groups" id="inv-groups"></div>
 
-    <!-- COLLECTED PETS — one per skill; each owned pet = +5% XP & loot across the board, forever -->
+    <!-- COLLECTED PETS — one per skill; each owned pet = +5% XP & loot across the board (yours until reset) -->
     <div class="inv-pets">
       <div class="inv-pets-head">
         <span class="inv-pets-title">🐾 COLLECTED PETS</span>
-        <span class="inv-pets-sub" id="pet-summary">0/23 collected · each pet = +5% XP &amp; loot, forever</span>
+        <span class="inv-pets-sub" id="pet-summary">0/23 collected · each pet = +5% XP &amp; loot, yours until you reset</span>
       </div>
       <div id="pet-grid" class="pet-grid"></div>
     </div>
 
-    <!-- MASTERED CAPES — one per skill; each cape = +1% slot winnings, forever + XP locked at 99 -->
+    <!-- MASTERED CAPES — one per skill; each cape = +1% slot winnings (yours until reset) + XP locked at 99 -->
     <div class="inv-pets">
       <div class="inv-pets-head">
         <span class="inv-pets-title">🧣 MASTERED CAPES</span>
-        <span class="inv-pets-sub" id="cape-summary">0/23 mastered · each cape = +1% slot winnings, forever</span>
+        <span class="inv-pets-sub" id="cape-summary">0/23 mastered · each cape = +1% slot winnings, yours until you reset</span>
       </div>
       <div id="cape-grid" class="cape-grid"></div>
     </div>
@@ -310,13 +312,22 @@
     </div>
 
     <div class="help-section">
+      <div class="hs-title">📖 TUTORIALS</div>
+      <div class="help-note">Missed the quick tours? Replay them any time — they jump you to the right tab and walk through it step by step.</div>
+      <div class="tut-row">
+        <button id="btn-tut-train" class="tut-btn" type="button">🛠️ REPLAY TRAINING TOUR</button>
+        <button id="btn-tut-slots" class="tut-btn" type="button">🎰 REPLAY SLOTS TOUR</button>
+      </div>
+    </div>
+
+    <div class="help-section">
       <div class="hs-title">LOOT &amp; COINS</div>
       <div class="help-note">Every win also drops raw ingredients for your selected skill — about 1 per 100 XP bet (bonus rounds ~1 per 40), multiplied by Loot Doubler and blessings. Bigger bet = more loot. Items are never lost, only XP is ever staked.</div>
     </div>
 
     <div class="help-section">
       <div class="hs-title">🐾 COLLECTED PETS</div>
-      <div class="help-note">Gain XP in any skill — by training, slot wins, AFK, offline, or consuming — and there's a 0.1% chance per XP grant to discover that skill's pet. Each pet you own adds +5% XP and +5% loot across the board, forever. Collect all 23 for a permanent +115% to everything you do. Track your collection on the Pack tab.</div>
+      <div class="help-note">Gain XP in any skill — by training, slot wins, AFK, offline, or consuming — and there's a 0.1% chance per XP grant to discover that skill's pet. Each pet you own adds +5% XP and +5% loot across the board for as long as you keep them. Collect all 23 for a +115% boost to everything you do. Track your collection on the Pack tab. <b>Note: pets are lost on account reset — they last until you reset, not across it.</b></div>
     </div>
 
     <div class="help-section">
@@ -335,6 +346,7 @@
         <li><b>Shop</b> boosts are timed and stackable — buy the same boost again to extend its timer: better odds, fatter payouts, double loot, an XP shield, faster actions, an XP surge, and a bigger appetite. Active buffs cap at 1h; Night Shift (AFK training) stacks up to 8h.</li>
         <li><b>Daily bonus</b> — claim once a day in the Shop. Consecutive days build your streak: 100 🪙 per streak day, up to 500 🪙.</li>
         <li><b>DOUBLE UP</b> — after any win, risk your net winnings on a fair coin toss: heads and they double (you can keep doubling, up to 5 in a row), tails and they're gone — your stake comes back. The coin is fair, so the house edge never changes. Auto-spin banks wins instantly.</li>
+        <li><b>Pinwheel Bonus Feature</b> — land 3 🎁 gift symbols anywhere on the reels and the Pinwheel Bonus Feature spins: a 4-sided wheel, each side paying × your total bet. Each machine has its own wheel, and it's the machine's biggest single-payout feature. Tap the wheel (or anywhere on it) to spin, tap again to land it fast.</li>
         <li><b>Daily grind</b> — complete 50 training actions in a day (Train tab, AFK grind, and offline all count) to claim 150 🪙 in the Shop. Resets at midnight.</li>
         <li><b>Overnight training</b> — your last trained skill keeps grinding while you're away (welcome-back grant), at half speed / 2× the ticks, capped at 8h / 500 actions. It earns XP, items, and coins, so there's always a reason to check back the next day.</li>
       </ul>
@@ -344,13 +356,19 @@
     <div class="help-section">
       <div class="hs-title">🏆 ACHIEVEMENTS</div>
       <div id="help-achieve" class="help-achieve"></div>
-      <div class="help-note">Milestones pay out one-time 🪙 rewards the moment you cross them: crafted items, bets placed, total winnings, and total XP gambled. Unlocks are permanent.</div>
+      <div class="help-note">Milestones pay out one-time 🪙 rewards the moment you cross them: crafted items, bets placed, total winnings, and total XP gambled. Unlocks are permanent — they survive account resets.</div>
     </div>
 
     <div class="help-section">
       <div class="hs-title">YOUR RECORD</div>
       <div id="help-stats" class="help-stats"></div>
       <div class="help-note">Lifetime stats — spins, biggest wins and losses, actions trained, and how often the coin falls your way.</div>
+    </div>
+
+    <div class="help-section help-lowdetail">
+      <div class="hs-title">🔋 LOW DETAIL MODE</div>
+      <div class="help-note">Running hot on your phone? Turn this on and XpBet switches off the heavy graphic effects — confetti, coin rain, particle bursts, the full-screen jackpot flash and the pulsing glows — so it runs smoother and cools down. Everything still works exactly the same, it just looks a little calmer. You can flip it back off any time.</div>
+      <button id="btn-lowdetail" class="lowdetail-btn" role="switch" aria-checked="false">🔋 LOW DETAIL: OFF</button>
     </div>
 
     <div class="help-section help-reset">
@@ -382,6 +400,13 @@
     </div>
     <div id="src-body" class="sp-body"></div>
     <button id="src-jump" class="src-jump-btn"></button>
+  </div>
+
+  <!-- Blessing read popover (tab 1): tap the active blessing pill to re-read what it does -->
+  <div id="bless-pop" class="bless-pop hidden">
+    <div class="bp-head"><span class="bp-ico" id="bp-ico">✨</span><span id="bp-name">Blessing</span></div>
+    <div id="bp-desc" class="bp-desc"></div>
+    <div id="bp-time" class="bp-time"></div>
   </div>
 
   <!-- XP detail popover -->
@@ -443,7 +468,7 @@
     <div class="pb-title">PET DISCOVERED</div>
     <div class="pb-name" id="pb-name">—</div>
     <div class="pb-skill" id="pb-skill">companion</div>
-    <div class="pb-bonus" id="pb-bonus">+5% XP &amp; loot — forever</div>
+    <div class="pb-bonus" id="pb-bonus">+5% XP &amp; loot — yours until you reset</div>
     <div class="pb-note">Your new companion bonds with every action you take.</div>
   </div>
 </div>
@@ -540,6 +565,26 @@
     <div class="bl-choices" id="bless-choices"></div>
     <button id="bl-close" class="bl-close">LET IT SLIP AWAY</button>
     <div class="bl-note">Pick one gift. While a gift is active, the blessing can’t roll again.</div>
+  </div>
+</div>
+
+<!-- ======================= FIRST-RUN COACH (spotlight tutorial) =======================
+     Shows once per tab (Train, then Slots). The dim layer punches a glowing
+     spotlight around the one real UI element the step is about; NEXT/SKIP live
+     on the card. Non-blocking: SKIP dismisses instantly. -->
+<div id="coach" class="coach hidden" aria-hidden="true">
+  <div class="co-dimlayer" id="coach-hole"></div>
+  <div class="co-card">
+    <div class="co-top">
+      <span class="co-ico">📖</span>
+      <span class="co-title">QUICK TOUR</span>
+      <span class="co-dots" id="coach-dots"></span>
+    </div>
+    <div class="co-text" id="coach-text"></div>
+    <div class="co-actions">
+      <button id="coach-skip" class="co-skip" type="button">SKIP</button>
+      <button id="coach-next" class="co-next" type="button">NEXT →</button>
+    </div>
   </div>
 </div>
 
