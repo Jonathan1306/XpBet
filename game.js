@@ -3511,7 +3511,7 @@ function renderTrain() {
     $('#action-status').innerHTML = locked
       ? `Locked: ${m.name} needs ${meta.name} L${m.lvl} — grind a lower method first, or tap a ⛓ requirement to jump to its source.`
       : has
-        ? `Training: ${m.name} · +${fmt(m.xp)} XP every ${m.ticks} ticks · pauses when you leave${remainingTxt}`
+        ? `Training: ${m.name} · +${fmt(m.xp)} XP every ${m.ticks} ticks · pauses when you leave this tab${remainingTxt}`
         : `Missing materials for ${m.name} — tap a ⛓ requirement below to jump to its source, or win some on the slots.${shortOn ? ` <b>Short on: ${ITEMS[shortOn] ? ITEMS[shortOn].name : shortOn}</b>${remainingTxt}` : remainingTxt}`;
   } else {
     $('#action-status').textContent = 'Pick a method above to start training.';
