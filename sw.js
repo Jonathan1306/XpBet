@@ -4,8 +4,8 @@
    activate). Navigations are network-first (fresh code when online), falling
    back to the cached shell when offline. Cross-origin assets (fonts) stay out
    of the SW cache and use the browser's own cache. */
-const VERSION = 'xpbet-v20261220z';
-const ASSET_V = '20261220z'; // must match the ?v= stamp in index.html (lockstep)
+const VERSION = 'xpbet-v20261221a';
+const ASSET_V = '20261221a'; // must match the ?v= stamp in index.html (lockstep)
 const APP_SHELL = [
   './index.html',
   './manifest.json',
