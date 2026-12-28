@@ -16,7 +16,7 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <title>XpBet — XP Gambling & Idle Training</title>
-<link rel="stylesheet" href="styles.css?v=20261221a">
+<link rel="stylesheet" href="styles.css?v=20261228b">
 </head>
 <body>
 <div id="app">
@@ -601,6 +601,21 @@
       <div class="help-note">Lifetime stats — spins, biggest wins and losses, actions trained, and how often the coin falls your way.</div>
     </div>
 
+    
+    <div class="help-section help-save">
+      <div class="hs-title">💾 SAVE &amp; TRANSFER</div>
+      <div class="help-note">Your save lives in THIS browser only — moving to another device means exporting it here and importing it there. <b>Export</b> downloads a small save file (it lands in your Downloads folder — share it or move it any way you like) or gives you a save code you can copy. <b>Import</b> on the other device takes that file or code and brings your whole save across. Importing replaces the save currently on that device — you'll be asked to confirm first, so export the current one there if you want to keep it.</div>
+      <div class="save-row">
+        <button id="btn-save-export" class="save-btn" type="button">⬇️ DOWNLOAD SAVE FILE</button>
+        <button id="btn-save-code" class="save-btn" type="button">📋 COPY SAVE CODE</button>
+      </div>
+      <div class="save-row">
+        <button id="btn-save-import" class="save-btn save-btn-in" type="button">📂 IMPORT SAVE FILE</button>
+        <button id="btn-save-paste" class="save-btn save-btn-in" type="button">✍️ PASTE SAVE CODE</button>
+      </div>
+      <input type="file" id="save-file-input" accept=".json,application/json,.txt,text/plain" hidden>
+    </div>
+
     <div class="help-section help-lowdetail">
       <div class="hs-title">🔋 LOW DETAIL MODE</div>
       <div class="help-note">Running hot on your phone? Turn this on and XpBet switches off the heavy graphic effects — confetti, coin rain, particle bursts, the full-screen jackpot flash, the pulsing glows and the spinning sweeps — and speeds up the theatre (bloom beats, the pinwheel, the coin flip all settle faster). Everything still works exactly the same, it just runs smoother and cools down. You can flip it back off any time.</div>
@@ -622,6 +637,11 @@
       <div class="help-note">Reached the end? Reach <b>120 in every skill</b> and the gods will offer you a place amongst them. Resetting is a <b>total, permanent wipe</b> — skills, pack, coins, shop unlocks, pets and capes all go. Your <b>lifetime stats, achievements, divine mark and GOD TIER</b> survive. Each ascension unveils a new <b>divine palette</b> that re-skins the whole machine — <b>CELESTIAL, SOLARIS, PRIMAL, ABYSSAL, RADIANT</b> — and from the skin menu above you can always return to the original gold look or switch between any palette you have unlocked. <b>God Tier only rises on an all-120 ascension</b> — a normal reset keeps your tier. You can reset at any time from here.</div>
       <button id="btn-ascend" class="ascend-btn" disabled title="Unlocks at 120 in every skill">✦ ASCEND — BECOME A GOD</button>
       <button id="btn-reset" class="reset-btn">☄ RESET MY ACCOUNT</button>
+      
+      <div class="fullwipe-wrap">
+        <div class="help-note">Someday you may want a <b>brand-new account</b> — a wipe that keeps <b>nothing</b>, not even your god tier or lifetime stats. No pressure; it's down here when you need it.</div>
+        <button id="btn-fullwipe" class="fullwipe-btn" type="button">🕯 Start over as a new account</button>
+      </div>
     </div>
   </main>
 
@@ -761,6 +781,76 @@
     <div class="rs-actions">
       <button id="rs-confirm" class="rs-btn rs-confirm">RESET — NO GOING BACK</button>
       <button id="rs-cancel" class="rs-btn rs-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="wipe-modal-1" class="reset-modal hidden" role="dialog" aria-modal="true" aria-label="Start a new account — first confirmation">
+  <div class="rs-backdrop"></div>
+  <div class="rs-card">
+    <div class="rs-ico">🕯</div>
+    <div class="rs-title">START A NEW ACCOUNT?</div>
+    <div class="rs-msg">This is deeper than a reset. It wipes your <b>whole save</b> — skills, coins, pets, capes, shop unlocks — and even your <b>god tier, divine mark, divine skins, lifetime stats and achievements</b>.</div>
+    <div class="rs-warn">There is <b>no going back</b> and no undo. You will begin exactly as a brand-new player (with the first-play welcome again).</div>
+    <div class="rs-keep">Want to keep a copy? Help → SAVE &amp; TRANSFER → DOWNLOAD SAVE FILE first — you can import it any time.</div>
+    <div class="rs-actions">
+      <button id="wipe1-yes" class="rs-btn rs-confirm">YES — WIPE EVERYTHING</button>
+      <button id="wipe1-no" class="rs-btn rs-cancel">NO — KEEP MY SAVE</button>
+    </div>
+  </div>
+</div>
+<div id="wipe-modal-2" class="reset-modal hidden" role="dialog" aria-modal="true" aria-label="Start a new account — final confirmation">
+  <div class="rs-backdrop"></div>
+  <div class="rs-card">
+    <div class="rs-ico">🕯</div>
+    <div class="rs-title">LAST CHANCE</div>
+    <div class="rs-msg">Your entire save — <b>including your god tier and everything lifetime</b> — will be gone forever, and the game restarts as a fresh new account.</div>
+    <div class="rs-warn">This cannot be undone. <b>Nothing is kept.</b></div>
+    <div class="rs-actions">
+      <button id="wipe2-no" class="rs-btn rs-cancel">NO — KEEP MY SAVE</button>
+      <button id="wipe2-yes" class="rs-btn rs-confirm">YES — WIPE EVERYTHING</button>
+    </div>
+  </div>
+</div>
+
+<div id="save-code-modal" class="reset-modal save-modal hidden" role="dialog" aria-modal="true" aria-label="Your save code">
+  <div class="rs-backdrop"></div>
+  <div class="rs-card">
+    <div class="rs-ico">📋</div>
+    <div class="rs-title">YOUR SAVE CODE</div>
+    <div class="rs-msg">This code IS your save — copy it and bring it to your other device (Help → SAVE &amp; TRANSFER → PASTE SAVE CODE). You can also share it any way you like.</div>
+    <textarea id="save-code-text" class="save-code-text" readonly rows="6" spellcheck="false" aria-label="Save code"></textarea>
+    <div class="rs-actions">
+      <button id="save-code-copy" class="rs-btn rs-confirm">📋 COPY TO CLIPBOARD</button>
+      <button id="save-code-cancel" class="rs-btn rs-cancel">Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="save-paste-modal" class="reset-modal save-modal hidden" role="dialog" aria-modal="true" aria-label="Paste save code">
+  <div class="rs-backdrop"></div>
+  <div class="rs-card">
+    <div class="rs-ico">✍️</div>
+    <div class="rs-title">PASTE SAVE CODE</div>
+    <div class="rs-msg">Paste the save code you copied from your other device. (A raw save pasted straight in works too — the game tells the two apart.)</div>
+    <textarea id="save-paste-text" class="save-code-text" rows="6" spellcheck="false" placeholder="Paste your save code here…" aria-label="Save code to import"></textarea>
+    <div class="rs-actions">
+      <button id="save-paste-confirm" class="rs-btn rs-confirm">IMPORT THIS SAVE</button>
+      <button id="save-paste-cancel" class="rs-btn rs-cancel">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="save-import-modal" class="reset-modal hidden" role="dialog" aria-modal="true" aria-label="Import save">
+  <div class="rs-backdrop"></div>
+  <div class="rs-card">
+    <div class="rs-ico">💾</div>
+    <div class="rs-title">IMPORT SAVE</div>
+    <div class="rs-msg">Replace the save on THIS device with the one you just loaded?</div>
+    <div class="rs-warn">Your current save here will be <b>replaced</b> — if you want to keep it, tap DOWNLOAD SAVE FILE first (that's your backup).</div>
+    <div class="rs-actions">
+      <button id="save-import-confirm" class="rs-btn rs-confirm">IMPORT — REPLACE SAVE</button>
+      <button id="save-import-cancel" class="rs-btn rs-cancel">Cancel</button>
     </div>
   </div>
 </div>
@@ -978,7 +1068,7 @@
   </div>
 </div>
 
-<script src="game.js?v=20261221a"></script>
+<script src="game.js?v=20261228b"></script>
 <script>
 /* PWA (20261220b): register the offline shell. Guarded so file:// opens and
    the headless test sandbox never touch the Service Worker API. */
